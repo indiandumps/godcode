@@ -1,0 +1,14 @@
+# Signing material — never commit
+*.keystore
+*.jks
+keystore.properties
+
+# Build output
+build/
+dist/
+*.apk
+*.aab
+*.class
+*.dex
+godcode
+godcode-test
