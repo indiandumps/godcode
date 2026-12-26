@@ -9,6 +9,7 @@
     ./godcode --run universe.gc my-world.ppm 4.5
     ./godcode --eval "fn f(x){if(x<=1){return 1;}return x*f(x-1);} print(f(10));"
     ./godcode --sector 42 7 -3   (one Endless Universe sector; deterministic)
+    ./godcode --milky-way        (researched Milky Way structure catalogue)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -205,6 +206,57 @@ inline Sector generateSector(u64 worldSeed,long long sectorX,long long sectorY){
     }
     return s;
 }
+
+// ---------------------------------------------------------------------------
+// Researched universe, piece 1: the Milky Way (2026-12-26).
+//
+// Komal's corrected direction: research first, build slowly, real names and
+// real structure only — no random blurry nonsense. This catalogue is the
+// data foundation the Living Universe renders from, kept in the engine so
+// every target (native, web, Android) shares one sourced set of numbers.
+// Sources and uncertainties: docs/MILKY_WAY.md. In short:
+//   * Sun-Galactic Centre distance 8.277 kpc and Sagittarius A* mass
+//     4.297 million Suns: GRAVITY Collaboration (2022), from stellar orbits.
+//   * Arm mean radii / pitch angles: Gaia DR3 kinematic tracers
+//     (Bobylev & Bajkova 2023, arXiv:2308.14021), a schematic four-arm
+//     pattern plus the local Orion arm. Arm connections are still debated;
+//     the table is ordered by mean Galactocentric radius, which is why the
+//     Norma-Outer arm (whose inner Norma segment starts near the bar) sits
+//     outermost by mean radius.
+//   * Disc ~100,000 ly across, thin disc ~1,000 ly thick, central bar
+//     ~30,000 ly end to end, 100-400 billion stars, ~160 known globular
+//     clusters in the stellar halo: round researched values, stated as
+//     approximations wherever they are shown.
+constexpr double LightYearsPerKiloparsec=3261.563777;
+inline double kiloparsecsToLightYears(double kpc){return kpc*LightYearsPerKiloparsec;}
+
+struct SpiralArm {
+    const char* name;
+    double meanRadiusKpc; // mean Galactocentric radius of the traced arm
+    double pitchDegrees;  // negative: trailing arms, as observed
+    bool major;           // false for the local Orion arm/spur
+};
+constexpr int MilkyWayArmCount=5;
+inline const SpiralArm& milkyWayArm(int i){
+    static const SpiralArm arms[MilkyWayArmCount]={
+        {"Scutum-Centaurus",  5.493,-12.04,true },
+        {"Sagittarius-Carina",6.878,-12.07,true },
+        {"Orion (Local)",     8.719,-12.43,false},
+        {"Perseus",          10.470,-12.07,true },
+        {"Norma-Outer",      12.289,-12.43,true },
+    };
+    return arms[i<0?0:(i>=MilkyWayArmCount?MilkyWayArmCount-1:i)];
+}
+constexpr int SunArmIndex=2; // the Sun sits in the Orion (Local) arm
+constexpr double SunGalactocentricKpc=8.277;      // GRAVITY 2022
+constexpr double SagittariusAMassSolar=4.297e6;   // GRAVITY 2022
+constexpr double MilkyWayDiscDiameterLy=100000;   // approximate, no sharp edge
+constexpr double MilkyWayThinDiscThicknessLy=1000;
+constexpr double MilkyWayBarLengthLy=30000;       // approximate, still debated
+constexpr double MilkyWayStarsLow=100e9, MilkyWayStarsHigh=400e9;
+constexpr int MilkyWayGlobularClusters=160;       // known, approximate
+inline double sunGalactocentricLy(){return kiloparsecsToLightYears(SunGalactocentricKpc);}
+inline double milkyWayArmRadiusLy(int i){return kiloparsecsToLightYears(milkyWayArm(i).meanRadiusKpc);}
 
 struct Vec {
     float x,y,z;
@@ -1255,6 +1307,7 @@ void help(){
   --eval "print(6*7);"             Evaluate a program from the command line
   --guide                          Show the language reference
   --sector [seed x y]              Show one Endless Universe sector (deterministic)
+  --milky-way                      Show the researched Milky Way catalogue
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
@@ -1280,6 +1333,31 @@ void showSector(u64 seed,long long x,long long y){
     }
     std::cout<<"Same seed + coordinates always regenerate this exact sector.\n";
 }
+void showMilkyWay(){
+    std::cout<<"Milky Way — barred spiral, researched catalogue\n"
+             <<"  disc ~"<<std::fixed<<std::setprecision(0)<<MilkyWayDiscDiameterLy
+             <<" ly across, thin disc ~"<<MilkyWayThinDiscThicknessLy<<" ly thick\n"
+             <<"  central bar ~"<<MilkyWayBarLengthLy<<" ly end to end (approximate)\n"
+             <<"  Sagittarius A* "<<std::setprecision(3)<<SagittariusAMassSolar/1e6
+             <<" million solar masses at the centre\n"
+             <<"  Sun "<<std::setprecision(3)<<SunGalactocentricKpc<<" kpc ("
+             <<std::setprecision(0)<<sunGalactocentricLy()
+             <<" ly) from the centre, in the Orion (Local) arm\n"
+             <<"  stars "<<std::setprecision(0)<<MilkyWayStarsLow/1e9<<"-"
+             <<MilkyWayStarsHigh/1e9<<" billion, ~"<<MilkyWayGlobularClusters
+             <<" known globular clusters in the halo\n"
+             <<"  spiral arms by mean Galactocentric radius (Gaia DR3):\n";
+    for(int i=0;i<MilkyWayArmCount;++i){
+        const SpiralArm& a=milkyWayArm(i);
+        std::cout<<"    "<<a.name<<(a.major?"":" (minor)")
+                 <<": mean radius "<<std::setprecision(3)<<a.meanRadiusKpc
+                 <<" kpc ("<<std::setprecision(0)<<milkyWayArmRadiusLy(i)
+                 <<" ly), pitch "<<std::setprecision(2)<<a.pitchDegrees<<" deg"
+                 <<(i==SunArmIndex?"  <- Sun":"")<<"\n";
+    }
+    std::cout<<"  Arm connections are still debated; see docs/MILKY_WAY.md.\n";
+}
+
 int selfTest(){
     int count=0;
     auto expect=[&](bool ok,const char* label){
@@ -1374,7 +1452,39 @@ int selfTest(){
         expect(types[0]/double(galaxies)>0.5&&types[0]/double(galaxies)<0.7,
                "spiral share near 60%");
     }
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer and endless sectors\n";
+
+    // Researched Milky Way catalogue: order, proportions, sourced values.
+    {
+        bool ordered=true, trailing=true;
+        for(int i=0;i<MilkyWayArmCount;++i){
+            if(i)ordered=ordered&&milkyWayArm(i).meanRadiusKpc>milkyWayArm(i-1).meanRadiusKpc;
+            trailing=trailing&&milkyWayArm(i).pitchDegrees<-10&&milkyWayArm(i).pitchDegrees>-15;
+        }
+        expect(MilkyWayArmCount==5&&ordered,"Milky Way arms ordered by mean radius");
+        expect(trailing,"Milky Way arms are trailing, pitch near -12 degrees");
+        expect(!milkyWayArm(SunArmIndex).major
+               &&milkyWayArm(SunArmIndex-1).major&&milkyWayArm(SunArmIndex+1).major,
+               "Orion is the minor local arm between Sagittarius-Carina and Perseus");
+        expect(absolute(SunGalactocentricKpc-milkyWayArm(SunArmIndex).meanRadiusKpc)<0.6,
+               "Sun sits near the Orion arm mean radius");
+        expect(absolute(kiloparsecsToLightYears(1)-3261.563777)<1e-6
+               &&sunGalactocentricLy()>26000&&sunGalactocentricLy()<28000,
+               "kpc to light-year conversion and Sun distance");
+        expect(milkyWayArmRadiusLy(MilkyWayArmCount-1)<MilkyWayDiscDiameterLy/2,
+               "outermost traced arm lies inside the disc radius");
+        expect(MilkyWayBarLengthLy<MilkyWayDiscDiameterLy
+               &&MilkyWayThinDiscThicknessLy<MilkyWayBarLengthLy,
+               "Milky Way proportions: thin disc < bar < disc diameter");
+        expect(SagittariusAMassSolar>4e6&&SagittariusAMassSolar<4.6e6,
+               "Sagittarius A* mass near 4.3 million Suns");
+        expect(MilkyWayStarsLow==100e9&&MilkyWayStarsHigh==400e9
+               &&MilkyWayGlobularClusters>=150&&MilkyWayGlobularClusters<=170,
+               "Milky Way star-count range and globular clusters");
+        expect(milkyWayArm(-1).meanRadiusKpc==milkyWayArm(0).meanRadiusKpc
+               &&milkyWayArm(99).meanRadiusKpc==milkyWayArm(MilkyWayArmCount-1).meanRadiusKpc,
+               "arm lookup clamps out-of-range indices");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the Milky Way catalogue\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -1426,6 +1536,7 @@ int start(int argc,char** argv){
     if(cmd=="--list"){list();return 0;}
     if(cmd=="--guide"){std::cout<<language;return 0;}
     if(cmd=="--test")return selfTest();
+    if(cmd=="--milky-way"&&argc==2){showMilkyWay();return 0;}
     if(cmd=="--sector"){
         if(argc==2){showSector(42,0,0);return 0;}
         if(argc==5){
