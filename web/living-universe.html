@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#02040d">
+<title>GODCODE × ASTERION — The Living Universe</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd98a;--cyan:#8fe8ff;--violet:#b9a7ff;--ink:#f5f1e8;--muted:#b9c2d8;--glass:rgba(7,11,28,.62);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#02040d;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#space{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#space:active{cursor:grabbing}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 46%,transparent 42%,rgba(0,0,5,.28) 72%,rgba(0,0,0,.78) 100%)}
+.brand{position:fixed;top:max(16px,env(safe-area-inset-top));left:18px;z-index:5;pointer-events:none;text-shadow:0 2px 24px #000}
+.brand .mark{font-family:Georgia,"Times New Roman",serif;font-size:clamp(19px,3.2vw,34px);letter-spacing:.16em;font-weight:700}
+.brand .mark span{color:var(--gold)}
+.brand .sub{margin-top:3px;font-size:10px;letter-spacing:.42em;color:var(--cyan);text-transform:uppercase}
+.top-actions{position:fixed;top:max(16px,env(safe-area-inset-top));right:16px;z-index:8;display:flex;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:9px 13px;backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.28);cursor:pointer;transition:.2s}
+button:hover,button.active{border-color:rgba(255,217,138,.75);color:#fff;background:rgba(48,38,18,.72);transform:translateY(-1px)}
+.chapters{position:fixed;z-index:7;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:7px;max-width:96vw;overflow-x:auto;padding:5px;scrollbar-width:none}
+.chapters::-webkit-scrollbar{display:none}
+.chapters button{white-space:nowrap;font-size:13px;padding:10px 14px}
+.chapters b{color:var(--gold);font-weight:700;margin-right:6px}
+.info{position:fixed;z-index:6;left:18px;bottom:78px;width:min(390px,calc(100vw - 36px));padding:17px 18px 15px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,rgba(10,15,38,.78),rgba(5,7,20,.58));backdrop-filter:blur(18px);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.kicker{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--cyan)}
+.info h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(25px,4vw,39px);line-height:1.02;margin:7px 0 8px;font-weight:600}
+.info p{margin:0;color:#dbe2f2;line-height:1.48;font-size:14px}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.facts span{font-size:11px;color:#ffe9b8;border:1px solid rgba(255,217,138,.28);background:rgba(255,217,138,.07);padding:5px 8px;border-radius:999px}
+.source{margin-top:11px;font-size:10.5px;line-height:1.35;color:#93a2c2}
+.controls{position:fixed;right:16px;bottom:78px;z-index:7;display:flex;flex-direction:column;gap:8px}
+.controls button{width:44px;height:44px;padding:0;font-size:19px}
+.hud{position:fixed;right:18px;top:76px;z-index:5;text-align:right;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:rgba(220,230,255,.68);pointer-events:none;line-height:1.8;text-shadow:0 2px 12px #000}
+.deep-controls{position:fixed;z-index:8;right:72px;bottom:78px;display:none;gap:7px;align-items:center;padding:7px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(14px)}
+.deep-controls.show{display:flex}
+.deep-controls input{width:92px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:white;border-radius:999px;padding:8px 10px;outline:none}
+.deep-controls button{padding:8px 11px;font-size:12px}
+.caption{position:fixed;z-index:9;left:50%;bottom:132px;transform:translate(-50%,12px);width:min(680px,92vw);text-align:center;font-family:Georgia,serif;font-size:clamp(19px,3.4vw,32px);line-height:1.25;text-shadow:0 3px 28px #000;opacity:0;pointer-events:none;transition:.7s}
+.caption.show{opacity:1;transform:translate(-50%,0)}
+.intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 48%,rgba(20,28,70,.08),rgba(0,0,4,.46) 72%);transition:opacity .8s}
+.intro.hide{opacity:0;pointer-events:none}
+.intro-card{text-align:center;max-width:760px;text-shadow:0 4px 36px #000}
+.intro .eyebrow{letter-spacing:.48em;font-size:10px;color:var(--cyan);text-transform:uppercase}
+.intro h2{font-family:Georgia,"Times New Roman",serif;font-size:clamp(44px,10vw,104px);line-height:.92;margin:16px 0 12px;font-weight:500}
+.intro h2 em{color:var(--gold);font-style:normal}
+.intro p{margin:0 auto 24px;max-width:620px;color:#e3e9f7;line-height:1.6;font-size:clamp(14px,2.4vw,18px)}
+.intro-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.intro-actions .primary{background:linear-gradient(135deg,#ffe2a0,#d99a35);color:#1b1203;border-color:#ffe2a0;font-weight:800;padding:13px 20px}
+.intro-actions button{padding:13px 18px}
+.hint{position:fixed;z-index:5;left:50%;top:76px;transform:translateX(-50%);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(225,235,255,.58);pointer-events:none;text-shadow:0 2px 14px #000;white-space:nowrap}
+.info-toggle{position:absolute;top:10px;right:10px;width:32px;height:32px;padding:0;font-size:17px;line-height:1}
+.info.collapsed p,.info.collapsed .facts,.info.collapsed .source{display:none}
+.info.collapsed{padding-bottom:13px}
+.free-controls{position:fixed;z-index:9;right:22px;bottom:86px;display:none;align-items:flex-end;gap:14px}
+.free-controls.show{display:flex}
+.joystick{position:relative;width:118px;height:118px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:radial-gradient(circle,rgba(255,255,255,.05),rgba(5,10,28,.55));backdrop-filter:blur(12px);touch-action:none;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.joystick:before,.joystick:after{content:"";position:absolute;background:rgba(255,255,255,.14)}
+.joystick:before{left:50%;top:12px;bottom:12px;width:1px}.joystick:after{top:50%;left:12px;right:12px;height:1px}
+.joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#fff3cf,#d99a35 58%,#7c4d12);box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none}
+.flight-buttons{display:flex;flex-direction:column;gap:8px}
+.flight-buttons button{min-width:76px;padding:10px 12px;font-size:12px}
+.flight-buttons button.active{background:linear-gradient(135deg,#ffe2a0,#d99a35);color:#1b1203;font-weight:800}
+.free-hud{position:fixed;z-index:8;left:50%;top:76px;transform:translateX(-50%);display:none;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#dcecff;white-space:nowrap}
+.free-hud.show{display:block}
+body.free-mode .hint{display:none}
+@media(max-width:760px){
+ .brand{top:max(10px,env(safe-area-inset-top));left:12px;max-width:46vw}.brand .mark{font-size:15px;letter-spacing:.07em;white-space:nowrap}.brand .sub{font-size:8px;letter-spacing:.24em}
+ .top-actions{top:calc(max(10px,env(safe-area-inset-top)) + 42px);right:10px;gap:5px}.top-actions button{padding:7px 9px;font-size:11px}
+ .hud,.hint{display:none}
+ .info{left:10px;right:10px;bottom:62px;width:auto;max-height:25dvh;overflow-y:auto;padding:13px 42px 12px 14px;border-radius:18px;scrollbar-width:none}
+ .info::-webkit-scrollbar{display:none}.info h1{font-size:24px;margin:4px 0 6px}.info p{font-size:13px;line-height:1.38}.kicker{font-size:9px;letter-spacing:.24em}
+ .facts{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.facts span{white-space:nowrap}.source{display:none}
+ .controls{right:10px;top:104px;bottom:auto;gap:6px}.controls button{width:38px;height:38px;font-size:17px}
+ .chapters{left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;justify-content:flex-start;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(2,4,13,.72) 28%)}
+ .chapters button{padding:8px 10px;font-size:12px}.chapters b{margin-right:4px}
+ .deep-controls{left:10px;right:auto;top:96px;bottom:auto;padding:5px}.deep-controls input{width:66px;padding:7px 9px}.deep-controls button{padding:7px 9px}
+ .caption{bottom:calc(25dvh + 82px);font-size:20px}
+ .intro{padding:18px}.intro .eyebrow{letter-spacing:.28em;font-size:9px}.intro h2{font-size:clamp(42px,14vw,64px)}.intro p{font-size:14px;line-height:1.5}
+ .intro-actions{flex-direction:column;width:min(320px,88vw);margin:0 auto}.intro-actions button{width:100%}
+ .free-hud{top:96px;font-size:10px;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+ body.free-mode .info{top:140px;bottom:auto;right:auto;width:min(300px,calc(100vw - 20px));max-height:118px}
+ body.free-mode .controls{display:none}
+ .free-controls{right:16px;bottom:76px;gap:10px}.joystick{width:112px;height:112px}.flight-buttons button{min-width:68px;padding:9px 10px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .brand .sub,.hint,.hud{display:none}.info{bottom:64px;max-height:42dvh;overflow-y:auto}.controls{top:64px}.chapters{bottom:6px}
+}
+</style>
+</head>
+<body>
+<canvas id="space" aria-label="Interactive 3D particle universe"></canvas>
+<div class="vignette"></div>
+<header class="brand"><div class="mark">GODCODE <span>×</span> ASTERION</div><div class="sub">The Living Universe</div></header>
+<div class="hint">Drag to orbit 360° · Pinch to zoom · Two fingers to pan · Tap a named world</div>
+<div class="hud" id="hud">Milky Way<br>26,000 ly from home</div>
+<nav class="top-actions">
+ <button id="journeyBtn">✦ Journey</button><button id="freeBtn">Free</button><button id="labelBtn" class="active">Labels</button><button id="pauseBtn">Pause</button>
+</nav>
+<div class="free-hud" id="freeHud">Free Universe · Drag to look · Joystick to fly</div>
+<section class="info" id="infoCard" aria-live="polite">
+ <button class="info-toggle" id="infoToggle" aria-label="Collapse information">−</button>
+ <div class="kicker" id="infoKicker">Chapter I · Our galaxy</div>
+ <h1 id="infoTitle">The Milky Way</h1>
+ <p id="infoBody"></p>
+ <div class="facts" id="infoFacts"></div>
+ <div class="source" id="infoSource"></div>
+</section>
+<div class="caption" id="caption"></div>
+<div class="deep-controls" id="deepControls">
+ <input id="seedInput" value="42" aria-label="Asterion seed" inputmode="numeric">
+ <button id="seedBtn">Jump</button><button id="nextGalaxyBtn">Next galaxy →</button>
+</div>
+<div class="controls">
+ <button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="resetBtn" aria-label="Reset view">⌂</button><button id="fullBtn" aria-label="Fullscreen">⛶</button>
+</div>
+<div class="free-controls" id="freeControls">
+ <div class="flight-buttons">
+  <button id="boostBtn">Boost</button><button id="upBtn">Up ↑</button><button id="downBtn">Down ↓</button>
+ </div>
+ <div class="joystick" id="joystick" aria-label="Flight joystick"><div class="joystick-knob" id="joystickKnob"></div></div>
+</div>
+<nav class="chapters" id="chapters"></nav>
+<div class="intro" id="intro">
+ <div class="intro-card">
+  <div class="eyebrow">GODCODE particle engine · Asterion universe data</div>
+  <h2>One universe.<br><em>Alive in particles.</em></h2>
+  <p>Begin inside our real Milky Way, fall into the Solar System, cross the nearby stars, meet Andromeda — or take the joystick and fly the Free Universe yourself.</p>
+  <div class="intro-actions"><button class="primary" id="beginBtn">✦ Begin the journey</button><button id="exploreBtn">🚀 Fly Free Universe</button></div>
+ </div>
+</div>
+<script>
+'use strict';
+const CATALOG=[{"name":"Sun","ra":0.0,"dec":0.0,"ly":0.0,"type":"G2V","mass":1.0},{"name":"Proxima Centauri","ra":217.4291667,"dec":-62.6794444,"ly":4.2465,"type":"M5.5Ve","mass":0.122},{"name":"Alpha Centauri A","ra":219.9020833,"dec":-60.8338889,"ly":4.3441,"type":"G2V","mass":1.079},{"name":"Barnard's Star","ra":269.4520833,"dec":4.6933333,"ly":5.9629,"type":"M4.0Ve","mass":0.144},{"name":"Wolf 359","ra":164.1216667,"dec":7.0147222,"ly":7.856,"type":"M6.0V","mass":0.09},{"name":"Lalande 21185","ra":165.8341667,"dec":35.97,"ly":8.3044,"type":"M2.0V","mass":0.39},{"name":"Sirius A","ra":101.2870833,"dec":-16.7161111,"ly":8.7094,"type":"A1V","mass":2.063},{"name":"Gliese 65 A","ra":24.7554167,"dec":-17.9502778,"ly":8.77,"type":"M5.5Ve","mass":0.102},{"name":"Ross 154","ra":282.4558333,"dec":-23.8361111,"ly":9.7063,"type":"M3.5Ve","mass":0.17},{"name":"Ross 248","ra":355.4779167,"dec":44.175,"ly":10.3057,"type":"M5.5Ve","mass":0.136},{"name":"Epsilon Eridani","ra":53.2325,"dec":-9.4583333,"ly":10.4749,"type":"K2V","mass":0.82},{"name":"Gliese 887","ra":346.4666667,"dec":-35.8530556,"ly":10.7241,"type":"M0.5V","mass":0.486},{"name":"Ross 128","ra":176.935,"dec":0.8044444,"ly":11.0074,"type":"M4.0Vn","mass":0.168},{"name":"EZ Aquarii A","ra":339.6391667,"dec":-15.2991667,"ly":11.109,"type":"M5.0Ve","mass":0.11},{"name":"61 Cygni A","ra":316.7245833,"dec":38.7494444,"ly":11.4039,"type":"K5.0V","mass":0.7},{"name":"Procyon A","ra":114.8254167,"dec":5.225,"ly":11.463,"type":"F5IV-V","mass":1.499},{"name":"Struve 2398 A","ra":280.6945833,"dec":59.6302778,"ly":11.4908,"type":"M3.0V","mass":0.334},{"name":"Groombridge 34 A","ra":4.5954167,"dec":44.0230556,"ly":11.6191,"type":"M1.5V","mass":0.38},{"name":"DX Cancri","ra":127.45625,"dec":26.7769444,"ly":11.6797,"type":"M6.5Ve","mass":0.09},{"name":"Epsilon Indi A","ra":330.8404167,"dec":-56.7861111,"ly":11.867,"type":"K5Ve","mass":0.754},{"name":"Tau Ceti","ra":26.0170833,"dec":-15.9375,"ly":11.9118,"type":"G8.5Vp","mass":0.783},{"name":"GJ 1061","ra":53.99875,"dec":-44.5125,"ly":11.9839,"type":"M5.5V","mass":0.113},{"name":"YZ Ceti","ra":18.1275,"dec":-16.9988889,"ly":12.1222,"type":"M4.5V","mass":0.13},{"name":"Luyten's Star","ra":111.8520833,"dec":5.2258333,"ly":12.3485,"type":"M3.5Vn","mass":0.26},{"name":"Teegarden's Star","ra":43.25375,"dec":16.8813889,"ly":12.497,"type":"M6.5V","mass":0.08},{"name":"Kapteyn's Star","ra":77.9191667,"dec":-45.0183333,"ly":12.8308,"type":"M1.5VI","mass":0.281},{"name":"Lacaille 8760","ra":319.31375,"dec":-38.8675,"ly":12.9472,"type":"M0.0V","mass":0.6},{"name":"SCR 1845-6357 A","ra":281.2720833,"dec":-63.9633333,"ly":13.0638,"type":"M8.5V","mass":0.07},{"name":"Kruger 60 A","ra":336.9979167,"dec":57.6958333,"ly":13.0724,"type":"M3.0V","mass":0.271},{"name":"DENIS J1048-3956","ra":162.06125,"dec":-39.935,"ly":13.1932,"type":"M8.5V","mass":0.08},{"name":"Ross 614 A","ra":97.3475,"dec":-2.8138889,"ly":13.363,"type":"M4.5V","mass":0.223},{"name":"Wolf 1061","ra":247.5754167,"dec":-12.6625,"ly":14.05,"type":"M3.0V","mass":0.294},{"name":"TZ Arietis","ra":30.055,"dec":13.0522222,"ly":14.578,"type":"M4.5V","mass":0.14},{"name":"Wolf 424 A","ra":188.3216667,"dec":9.0208333,"ly":14.595,"type":"M5.5Ve","mass":0.143},{"name":"Gliese 687","ra":264.1079167,"dec":68.3391667,"ly":14.8395,"type":"M3.0V","mass":0.401},{"name":"Gliese 674","ra":262.16625,"dec":-46.8952778,"ly":14.8492,"type":"M3.0V","mass":0.35},{"name":"LHS 292","ra":162.0525,"dec":-11.3372222,"ly":14.8706,"type":"M6.5V","mass":0.08},{"name":"GJ 1245 A","ra":298.4758333,"dec":44.4152778,"ly":15.2001,"type":"M5.5V","mass":0.11},{"name":"Gliese 876","ra":343.3195833,"dec":-14.2636111,"ly":15.2382,"type":"M3.5V","mass":0.37},{"name":"GJ 1002","ra":1.6825,"dec":-7.5394444,"ly":15.806,"type":"M5.5V","mass":0.11},{"name":"Groombridge 1618","ra":152.8420833,"dec":49.4541667,"ly":15.8857,"type":"K7.0V","mass":0.67},{"name":"Gliese 412 A","ra":166.3691667,"dec":43.5266667,"ly":15.9969,"type":"M1.0V","mass":0.48},{"name":"Gliese 832","ra":323.3916667,"dec":-49.0088889,"ly":16.2005,"type":"M1.5","mass":0.45},{"name":"Gliese 682","ra":264.2654167,"dec":-44.3191667,"ly":16.3328,"type":"M4","mass":0.27},{"name":"40 Eridani A","ra":63.8179167,"dec":-7.6527778,"ly":16.333,"type":"K0.5","mass":0.84},{"name":"EV Lacertae","ra":341.7070833,"dec":44.3338889,"ly":16.4761,"type":"M3.5","mass":0.35},{"name":"70 Ophiuchi A","ra":271.3641667,"dec":2.4997222,"ly":16.7074,"type":"K0","mass":0.9},{"name":"Altair","ra":297.6958333,"dec":8.8683333,"ly":16.73,"type":"A7","mass":1.79},{"name":"EI Cancri A","ra":134.5633333,"dec":19.7630556,"ly":16.8,"type":"M5.5","mass":0.12},{"name":"GJ 3379","ra":90.0145833,"dec":2.7066667,"ly":16.9861,"type":"M3.5","mass":0.2312},{"name":"Gliese 445","ra":176.9225,"dec":78.6911111,"ly":17.1368,"type":"M3.5","mass":0.14},{"name":"2MASS J15404342-5101357","ra":235.18125,"dec":-51.0266667,"ly":17.3738,"type":"M7","mass":0.09},{"name":"GJ 3323","ra":75.4891667,"dec":-6.9461111,"ly":17.5309,"type":"M4","mass":0.1705},{"name":"Gliese 526","ra":206.4325,"dec":14.8913889,"ly":17.7263,"type":"M1","mass":0.28},{"name":"Stein 2051 A","ra":67.7979167,"dec":58.9769444,"ly":17.9925,"type":"M4","mass":0.257},{"name":"Gliese 251","ra":103.7041667,"dec":33.2680556,"ly":18.2146,"type":"M3","mass":0.36},{"name":"LP 816-60","ra":313.1375,"dec":-16.9747222,"ly":18.3305,"type":"M3.5","mass":0.224},{"name":"LSR J1835+3259","ra":278.9079167,"dec":32.9986111,"ly":18.5534,"type":"M8.5","mass":0.053},{"name":"Gliese 205","ra":82.8641667,"dec":-3.6772222,"ly":18.6042,"type":"M1","mass":0.556},{"name":"Gliese 229 A","ra":92.6441667,"dec":-21.8647222,"ly":18.7906,"type":"M1.5","mass":0.579},{"name":"Alsafi","ra":293.09,"dec":69.6611111,"ly":18.7993,"type":"K0","mass":0.85},{"name":"Ross 47","ra":85.53875,"dec":12.4891667,"ly":18.8883,"type":"M4","mass":0.35},{"name":"Gliese 570 A","ra":224.3666667,"dec":-21.4155556,"ly":19.1987,"type":"K4","mass":0.802},{"name":"Gliese 693","ra":266.635,"dec":-57.3191667,"ly":19.2078,"type":"M3","mass":0.26},{"name":"Gliese 754","ra":290.2,"dec":-45.5583333,"ly":19.2724,"type":"M4","mass":0.173},{"name":"Gliese 908","ra":357.3020833,"dec":2.4011111,"ly":19.2745,"type":"M1","mass":0.37},{"name":"Gliese 752 A","ra":289.2304167,"dec":5.1688889,"ly":19.2922,"type":"M2.5","mass":0.46},{"name":"Gliese 588","ra":233.05375,"dec":-41.2755556,"ly":19.2996,"type":"M2.5","mass":0.43},{"name":"Eta Cassiopeiae","ra":12.27625,"dec":57.8152778,"ly":19.3314,"type":"G0","mass":0.972},{"name":"36 Ophiuchi","ra":258.8370833,"dec":-26.6025,"ly":19.4185,"type":"K1.5","mass":0.85},{"name":"YZ Canis Minoris","ra":116.1675,"dec":3.5525,"ly":19.533,"type":"M4","mass":0.308},{"name":"GJ 1005","ra":3.8670833,"dec":-16.1338889,"ly":19.577,"type":"M3.5","mass":0.179},{"name":"HR 7703","ra":302.7997083,"dec":-36.1011111,"ly":19.609,"type":"K2.5","mass":0.65},{"name":"82 G. Eridani","ra":49.9820833,"dec":-43.0697222,"ly":19.7045,"type":"G8","mass":0.7},{"name":"Gliese 268","ra":107.5075,"dec":38.5294444,"ly":19.7414,"type":"M4.5","mass":0.226},{"name":"Delta Pavonis","ra":302.1816667,"dec":-66.1819444,"ly":19.893,"type":"G8","mass":1.051},{"name":"Alpha Centauri B","ra":219.89625,"dec":-60.8372222,"ly":4.3441,"type":"K1V","mass":0.909}];
+const TAU=Math.PI*2, canvas=document.getElementById('space'), ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1,scene=0,time=0,last=performance.now(),playing=true,labels=true;
+let yaw=-.55,pitch=.62,zoom=1,targetYaw=yaw,targetPitch=pitch,targetZoom=1,transition=1;
+let panX=0,panY=0,targetPanX=0,targetPanY=0;
+let clickables=[],selected=null,journey=false,journeyStep=0,journeyElapsed=0,deepSeed='42',deepCell=0,drawStride=1,frameEMA=16;
+let freeCam={x:0,y:0,z:0},freeVel={x:0,y:0,z:0},joy={x:0,y:0},verticalInput=0,boost=false;
+const keysDown=new Set();
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+function hashString(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(rand){let u=0,v=0;while(!u)u=rand();while(!v)v=rand();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v)}
+function rgba(c,a){return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
+const glowCache={};
+function glowSprite(c){const k=c.join(',');if(glowCache[k])return glowCache[k];const cv=document.createElement('canvas');cv.width=cv.height=96;const g=cv.getContext('2d'),gr=g.createRadialGradient(48,48,0,48,48,48);gr.addColorStop(0,rgba(c,.95));gr.addColorStop(.18,rgba(c,.48));gr.addColorStop(.48,rgba(c,.13));gr.addColorStop(1,rgba(c,0));g.fillStyle=gr;g.fillRect(0,0,96,96);return glowCache[k]=cv}
+function drawGlow(x,y,r,c,a=.8){ctx.save();ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';ctx.drawImage(glowSprite(c),x-r,y-r,r*2,r*2);ctx.restore()}
+function resize(){DPR=Math.min(devicePixelRatio||1,1.65);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+const bgStars=(()=>{const r=rng(987654);return Array.from({length:1100},()=>({x:r(),y:r(),z:.25+r()*.75,s:.35+r()*1.35,tw:r()*TAU,c:r()<.12?[170,215,255]:r()<.2?[255,226,170]:[235,240,255]}))})();
+function isSmall(){return W<760}
+function viewCenter(){return{x:W/2+panX,y:(isSmall()?H*.40:H/2)+panY}}
+function project(x,y,z,scaleMul=1){
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ let X=x*cy-z*sy, Z=x*sy+z*cy, Y=y*cp-Z*sp; Z=y*sp+Z*cp;
+ const scale=Math.min(W,H)*(isSmall()?.355:.43)*zoom*scaleMul, persp=3.2/(3.2+Z),c=viewCenter();
+ return{x:c.x+X*scale*persp,y:c.y+Y*scale*persp,z:Z,p:persp,scale};
+}
+function point(x,y,z,c,size,alpha=1,scaleMul=1){
+ const q=project(x,y,z,scaleMul);if(q.x<-30||q.x>W+30||q.y<-30||q.y>H+30)return q;
+ const depth=clamp(1.12-q.z*.22,.38,1.25), r=Math.max(.35,size*q.p*depth);
+ ctx.fillStyle=rgba(c,clamp(alpha*depth,0,1));ctx.beginPath();ctx.arc(q.x,q.y,r,0,TAU);ctx.fill();return q;
+}
+function label(x,y,text,color='#eaf2ff',align='left',data=null,radius=24){
+ const hideText=isSmall()&&/(Arm|Belt)$/.test(text)&&selected?.title!==text;
+ if(labels&&!hideText){
+  ctx.save();ctx.font=`600 ${isSmall()?10:11}px Inter,system-ui,sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';
+  ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=7;ctx.fillStyle=color;ctx.fillText(text,x+(align==='left'?9:align==='right'?-9:0),y);ctx.restore();
+ }
+ if(data)clickables.push({x,y,r:radius,data});
+}
+function marker(q,color=[255,217,138],r=5,pulse=true){
+ drawGlow(q.x,q.y,r*5.2,color,.55);ctx.strokeStyle=rgba(color,.9);ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(q.x,q.y,r+(pulse?Math.sin(time*2.2)*1.1:0),0,TAU);ctx.stroke();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,1.8,0,TAU);ctx.fill();
+}
+const SCENES=[
+ {name:'Milky Way',kicker:'Chapter I · Our galaxy',title:'The Milky Way',body:'A barred spiral city of hundreds of billions of stars. We live in the quiet Orion Spur, about 26,000 light-years from Sagittarius A*, the black hole at the centre.',facts:['Barred spiral','≈100,000 ly bright disc','Sun: Orion Spur','Centre: Sagittarius A*'],source:'Structure follows ESA/Gaia-informed Milky Way models. Arm and nebula marker positions are schematic; names, scale and solar offset are researched values.',hud:'Milky Way<br>26,000 ly from centre',yaw:-.55,pitch:.62,zoom:1},
+ {name:'Solar System',kicker:'Chapter II · Home',title:'Our Solar System',body:'Eight proper planets in their real order, with the asteroid belt, named major moons, dwarf planet Pluto and the Kuiper Belt. Distances and sizes are compressed so every world can share one view.',facts:['8 planets','Asteroid belt','Pluto + Kuiper Belt','Time compressed'],source:'Planet order, radii and orbital periods are real. Asterion’s native engine uses NASA JPL approximate orbital elements for 1800–2050.',hud:'Solar System<br>8 planets · 1 star',yaw:-.25,pitch:.72,zoom:.92},
+ {name:'Nearby Stars',kicker:'Chapter III · Our neighbourhood',title:'76 Nearby Stars',body:'The Sun surrounded by Asterion’s real catalog: Proxima Centauri, Alpha Centauri, Barnard’s Star, Sirius, Tau Ceti, Altair and dozens more, placed by right ascension, declination and distance.',facts:['77 catalog entries','Nearest: Proxima · 4.2465 ly','J2000 directions','Tap any star'],source:'Catalog values are rounded J2000 data in Asterion, sourced in SOURCES.md. Proper motion and binary orbits are not simulated here.',hud:'Nearby stars<br>20 light-year neighbourhood',yaw:.45,pitch:.48,zoom:1.02},
+ {name:'Local Group',kicker:'Chapter IV · Neighbouring galaxies',title:'The Local Group',body:'Our galaxy is not alone. The Magellanic Clouds orbit nearby, while Andromeda and Triangulum shine across millions of light-years — the great neighbouring island universes.',facts:['Andromeda · 2.54m ly','Triangulum · 2.73m ly','LMC · 163,000 ly','SMC · 200,000 ly'],source:'Distances and galaxy types are researched reference values. On-screen positions are a schematic map, not a to-scale 3D survey.',hud:'Local Group<br>Millions of light-years',yaw:-.35,pitch:.55,zoom:.96},
+ {name:'Deep Field',kicker:'Chapter V · Asterion engine',title:'The Endless Deep Field',body:'Beyond the researched neighbourhood, Asterion gives every generated galaxy a reproducible address. Change the seed or travel to the next galaxy — the same address always rebuilds the same world.',facts:['Deterministic addresses','Seed + cell identity','Generated worlds labelled fictional','Native C++ engine verified'],source:'Deep-field galaxies and systems are fictional generated content from Asterion. Real chapters before this one remain separated from generated content.',hud:'Asterion deep field<br>Addressable infinity',yaw:-.7,pitch:.58,zoom:1},
+ {name:'Free Universe',kicker:'Chapter VI · You are the pilot',title:'Fly the Universe',body:'No rails and no fixed camera. Drag to look around, push the joystick to fly, use Boost for long crossings, and pass real named galaxies placed as landmarks among Asterion’s generated deep field.',facts:['Joystick flight','Drag to look 360°','Boost · Up · Down','Endless sectors'],source:'Named landmark galaxies use researched identities and distances in their info cards. Their flight-space positions and generated sector galaxies are a navigable visualisation, not a to-scale survey.',hud:'Free Universe<br>Joystick flight',yaw:0,pitch:0,zoom:1}
+];
+function setInfo(kicker,title,body,facts,source){$('infoKicker').textContent=kicker;$('infoTitle').textContent=title;$('infoBody').textContent=body;$('infoFacts').innerHTML=facts.map(f=>`<span>${f}</span>`).join('');$('infoSource').textContent=source||''}
+function showSceneInfo(){const s=SCENES[scene];setInfo(s.kicker,s.title,s.body,s.facts,s.source);$('hud').innerHTML=s.hud}
+function setScene(i,fromJourney=false){
+ scene=(i+SCENES.length)%SCENES.length;selected=null;transition=0;
+ const s=SCENES[scene];targetYaw=s.yaw;targetPitch=s.pitch;targetZoom=s.zoom;targetPanX=0;targetPanY=0;
+ document.querySelectorAll('#chapters button').forEach((b,j)=>b.classList.toggle('active',j===scene));
+ $('deepControls').classList.toggle('show',scene===4);
+ $('freeControls').classList.toggle('show',scene===5);
+ $('freeHud').classList.toggle('show',scene===5);
+ $('freeBtn').classList.toggle('active',scene===5);
+ document.body?.classList.toggle('free-mode',scene===5);
+ if(scene===5&&isSmall()){$('infoCard').classList.add('collapsed');$('infoToggle').textContent='+'}
+ showSceneInfo();
+ if(!fromJourney)stopJourney();
+}
+const chapters=$('chapters');
+SCENES.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<b>${['I','II','III','IV','V','VI'][i]}</b>${s.name}`;b.onclick=()=>{$('intro').classList.add('hide');setScene(i);b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})};chapters.appendChild(b)});
+
+// ---------- Milky Way ----------
+const ARMS=[
+ {name:'Norma Arm',off:.15,weight:1},{name:'Scutum–Centaurus Arm',off:1.72,weight:1.25},
+ {name:'Sagittarius Arm',off:3.29,weight:1.05},{name:'Perseus Arm',off:4.86,weight:1.2}
+];
+function armTheta(arm,r){return arm.off+2.18*Math.log(Math.max(r,.055)/.12)}
+const milky=(()=>{const rand=rng(20261226),pts=[];
+ const warm=[255,214,150],gold=[255,184,92],blue=[168,205,255],white=[245,248,255],pink=[255,126,190];
+ for(let i=0;i<5200;i++){ // central bar + bulge
+   const along=gauss(rand)*.24,across=gauss(rand)*.055,ang=-.48;
+   const x=along*Math.cos(ang)-across*Math.sin(ang),z=along*Math.sin(ang)+across*Math.cos(ang);
+   pts.push({x,z,y:gauss(rand)*.045,c:rand()<.72?warm:gold,s:.65+rand()*1.15,a:.24+rand()*.58});
+ }
+ for(let i=0;i<18500;i++){
+   const arm=ARMS[Math.floor(rand()*ARMS.length)],r=.1+Math.pow(rand(),.72)*.92;
+   const th=armTheta(arm,r)+gauss(rand)*(.075+.11*r),rr=Math.max(.035,r+gauss(rand)*.025);
+   const young=rand()<.34,neb=rand()<.018;
+   pts.push({x:rr*Math.cos(th),z:rr*Math.sin(th),y:gauss(rand)*(.012+.035*(1-r)),c:neb?pink:young?blue:rand()<.55?white:warm,s:neb?1.5+rand()*1.8:.45+rand()*1.05,a:neb?.75:.2+rand()*.62});
+ }
+ for(let i=0;i<2600;i++){ // Orion Spur, our local armlet
+   const r=.34+rand()*.36,th=3.55+.9*Math.log(r/.35)+gauss(rand)*.055;
+   pts.push({x:r*Math.cos(th),z:r*Math.sin(th),y:gauss(rand)*.018,c:rand()<.42?blue:white,s:.5+rand(),a:.28+rand()*.6});
+ }
+ for(let i=0;i<2600;i++){const r=Math.pow(rand(),.58)*1.02,th=rand()*TAU;pts.push({x:r*Math.cos(th),z:r*Math.sin(th),y:gauss(rand)*.025,c:rand()<.5?white:warm,s:.38+rand()*.8,a:.12+rand()*.38})}
+ for(let i=0;i<1100;i++){const r=.35+Math.pow(rand(),.7)*.95,th=rand()*TAU,ph=Math.acos(2*rand()-1);pts.push({x:r*Math.sin(ph)*Math.cos(th),z:r*Math.sin(ph)*Math.sin(th),y:r*Math.cos(ph)*.72,c:[255,226,180],s:.45+rand()*.9,a:.16+rand()*.42})}
+ return pts;
+})();
+const SUN_R=.52,SUN_TH=3.91;
+const milkyPlaces=[
+ {name:'Sagittarius A*',x:0,y:0,z:0,color:[255,190,90],body:'The supermassive black hole at the Milky Way’s centre, about 4.3 million times the Sun’s mass. Stars whip around it at extraordinary speeds.',facts:['4.3m solar masses','≈26,000 ly from Earth','Galactic centre']},
+ {name:'Sun · You are here',x:SUN_R*Math.cos(SUN_TH),y:0,z:SUN_R*Math.sin(SUN_TH),color:[140,232,255],body:'Our Sun sits in the Orion Spur, between the Sagittarius and Perseus arms. One galactic year — a full orbit around the centre — takes roughly 230 million years.',facts:['Orion Spur','≈26,000 ly from centre','Galactic year ≈230m years']},
+ {name:'Orion Nebula',x:.58*Math.cos(3.72),y:.025,z:.58*Math.sin(3.72),color:[255,140,205],body:'A nearby stellar nursery about 1,344 light-years from Earth, visible below Orion’s Belt. New stars are being born inside its glowing gas.',facts:['≈1,344 ly away','Star-forming nebula','Orion Spur region']},
+ {name:'Eagle Nebula · Pillars',x:.43*Math.cos(3.25),y:.02,z:.43*Math.sin(3.25),color:[255,170,120],body:'Home of the Pillars of Creation: towering columns of cold gas and dust where stars form, roughly 5,700 light-years away.',facts:['≈5,700 ly away','Pillars of Creation','Sagittarius Arm region']},
+ {name:'Omega Centauri',x:-.72,y:.48,z:.38,color:[255,226,160],body:'The Milky Way’s largest known globular cluster, containing millions of ancient stars packed into a glowing sphere.',facts:['Globular cluster','Millions of stars','Ancient halo population']}
+];
+function drawMilky(){
+ const rot=time*.006;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<milky.length;i+=drawStride){const p=milky[i],r=Math.hypot(p.x,p.z),a=Math.atan2(p.z,p.x)+rot*(1.15-r*.55);
+   point(r*Math.cos(a),p.y,r*Math.sin(a),p.c,p.s,p.a*(.82+.18*Math.sin(time*1.4+i)));}
+ ctx.restore();
+ const centre=project(0,0,0);drawGlow(centre.x,centre.y,72*zoom,[255,176,72],.72);drawGlow(centre.x,centre.y,28*zoom,[255,238,190],.9);
+ ctx.save();ctx.strokeStyle='rgba(255,205,110,.72)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(centre.x,centre.y,20*zoom,6*zoom,-.35,0,TAU);ctx.stroke();ctx.restore();
+ ARMS.forEach((arm,i)=>{const r=.78,th=armTheta(arm,r)+rot*.72,q=project(r*Math.cos(th),.035,r*Math.sin(th));label(q.x,q.y,arm.name,'rgba(205,225,255,.82)',i%2?'right':'left')});
+ milkyPlaces.forEach(p=>{const r=Math.hypot(p.x,p.z),a=Math.atan2(p.z,p.x)+rot*(1.15-r*.55),q=project(r*Math.cos(a),p.y,r*Math.sin(a));marker(q,p.color,p.name.startsWith('Sun')?7:5);
+   label(q.x,q.y,p.name,rgba(p.color,.96),q.x>W*.60?'right':'left',{kicker:'Milky Way · Named place',title:p.name,body:p.body,facts:p.facts,source:SCENES[0].source},30)});
+}
+
+// ---------- Solar System ----------
+const PLANETS=[
+ {name:'Mercury',au:.387,period:.241,radius:2439,color:[176,164,150],orbit:.17,size:4.2,moons:[],body:'The swift iron world. A year lasts 88 Earth days, while its cratered surface swings between furnace heat and deep cold.',facts:['0.387 AU','88-day year','No moons']},
+ {name:'Venus',au:.723,period:.615,radius:6052,color:[238,190,105],orbit:.245,size:6.4,moons:[],body:'A brilliant world wrapped in thick carbon-dioxide air and sulphuric-acid clouds. Venus spins backwards and is the hottest planet.',facts:['0.723 AU','225-day year','Retrograde spin']},
+ {name:'Earth',au:1,period:1,radius:6371,color:[80,170,255],orbit:.33,size:6.8,moons:['Moon'],body:'Our ocean world — the only known planet with life. The Moon stabilises Earth’s tilt and raises the tides.',facts:['1 AU','365.25-day year','Moon']},
+ {name:'Mars',au:1.524,period:1.881,radius:3390,color:[232,105,62],orbit:.425,size:5.4,moons:['Phobos','Deimos'],body:'The red desert world of Olympus Mons, ancient riverbeds and polar ice. Its tiny moons Phobos and Deimos may be captured asteroids.',facts:['1.524 AU','687-day year','Phobos · Deimos']},
+ {name:'Jupiter',au:5.203,period:11.86,radius:69911,color:[222,178,128],orbit:.59,size:15,moons:['Io','Europa','Ganymede','Callisto'],body:'The king of planets — more massive than every other planet combined. Europa hides an ocean beneath ice; Ganymede is larger than Mercury.',facts:['5.203 AU','11.9-year orbit','Io · Europa · Ganymede · Callisto']},
+ {name:'Saturn',au:9.537,period:29.45,radius:58232,color:[238,211,150],orbit:.75,size:13,moons:['Enceladus','Titan'],rings:true,body:'The ringed jewel. Its rings are mostly water ice, while Titan has a thick orange atmosphere and Enceladus sprays ocean water into space.',facts:['9.537 AU','29.4-year orbit','Titan · Enceladus']},
+ {name:'Uranus',au:19.19,period:84.02,radius:25362,color:[145,226,226],orbit:.91,size:9.5,moons:['Titania','Oberon'],rings:true,body:'An ice giant knocked onto its side, rolling around the Sun with its rings and moons tilted almost vertically.',facts:['19.19 AU','84-year orbit','98° axial tilt']},
+ {name:'Neptune',au:30.07,period:164.8,radius:24622,color:[82,120,255],orbit:1.06,size:9.2,moons:['Triton'],body:'The deep-blue wind giant. Supersonic storms race through its atmosphere, and Triton orbits backwards around it.',facts:['30.07 AU','164.8-year orbit','Triton']}
+];
+const belt=(()=>{const r=rng(4242),a=[],k=[];for(let i=0;i<2100;i++){const rad=.485+r()*.055,th=r()*TAU;a.push({rad,th,y:gauss(r)*.006,s:.35+r()*.8,c:r()<.2?[255,205,150]:[190,180,165]})}
+ for(let i=0;i<2400;i++){const rad=1.13+Math.pow(r(),1.4)*.24,th=r()*TAU;k.push({rad,th,y:gauss(r)*.018,s:.35+r()*.9,c:r()<.3?[150,220,255]:[210,220,245]})}return{a,k}})();
+function orbitPath(radius,color='rgba(170,200,255,.20)'){ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=140;i++){const a=i/140*TAU,q=project(radius*Math.cos(a),0,radius*Math.sin(a));i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}ctx.stroke()}
+function drawPlanet(q,p,angle){
+ const r=p.size*zoom*q.p;drawGlow(q.x,q.y,r*3.4,p.color,.34);
+ const lightx=q.x+(W/2-q.x)*.025,lighty=q.y+(H/2-q.y)*.025;
+ const g=ctx.createRadialGradient(lightx-r*.35,lighty-r*.35,r*.1,q.x,q.y,r*1.15);
+ g.addColorStop(0,'#ffffff');g.addColorStop(.22,rgba(p.color,1));g.addColorStop(.72,rgba(p.color.map(v=>Math.round(v*.48)),1));g.addColorStop(1,'rgba(2,4,14,1)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y,r,0,TAU);ctx.fill();
+ ctx.save();ctx.beginPath();ctx.arc(q.x,q.y,r,0,TAU);ctx.clip();
+ if(p.name==='Earth'){ctx.fillStyle='rgba(70,210,140,.78)';for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse(q.x+Math.sin(i*2.4+time*.05)*r*.55,q.y+Math.cos(i*1.7)*r*.48,r*.28,r*.15,i,0,TAU);ctx.fill()}ctx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<8;i++){ctx.beginPath();ctx.ellipse(q.x+Math.sin(i*3.1-time*.08)*r*.7,q.y-r*.65+i*r*.18,r*.42,r*.07,-.2,0,TAU);ctx.fill()}}
+ if(['Jupiter','Saturn','Uranus','Neptune','Venus'].includes(p.name)){for(let i=-4;i<=4;i++){ctx.fillStyle=i%2?'rgba(255,255,255,.16)':'rgba(70,40,20,.13)';ctx.fillRect(q.x-r,q.y+i*r*.22+Math.sin(time*.12+i)*1,r*2,r*.1)}}
+ if(p.name==='Jupiter'){ctx.fillStyle='rgba(220,90,55,.82)';ctx.beginPath();ctx.ellipse(q.x+r*.32,q.y+r*.28,r*.34,r*.17,-.08,0,TAU);ctx.fill()}
+ if(p.name==='Mars'){ctx.fillStyle='rgba(120,45,28,.45)';for(let i=0;i<6;i++){ctx.beginPath();ctx.ellipse(q.x+Math.sin(i*2.2)*r*.55,q.y+Math.cos(i*1.4)*r*.5,r*.24,r*.12,i,0,TAU);ctx.fill()}}
+ ctx.restore();
+ if(p.rings){ctx.save();ctx.strokeStyle=p.name==='Saturn'?'rgba(255,226,170,.82)':'rgba(170,240,255,.55)';for(let i=0;i<4;i++){ctx.lineWidth=p.name==='Saturn'?2.2:1.1;ctx.beginPath();ctx.ellipse(q.x,q.y,r*(1.45+i*.22),r*(.38+i*.055),-.22,0,TAU);ctx.stroke()}ctx.restore()}
+ return r;
+}
+function drawSolar(){
+ PLANETS.forEach(p=>orbitPath(p.orbit));orbitPath(1.18,'rgba(190,170,255,.16)');
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ belt.a.forEach(p=>{const a=p.th+time*.012;point(p.rad*Math.cos(a),p.y,p.rad*Math.sin(a),p.c,p.s,.55)});
+ belt.k.forEach(p=>{const a=p.th+time*.003;point(p.rad*Math.cos(a),p.y,p.rad*Math.sin(a),p.c,p.s,.42)});
+ ctx.restore();
+ const sun=project(0,0,0);drawGlow(sun.x,sun.y,105*zoom,[255,176,64],.86);drawGlow(sun.x,sun.y,48*zoom,[255,232,160],.95);
+ const sg=ctx.createRadialGradient(sun.x-8,sun.y-8,2,sun.x,sun.y,27*zoom);sg.addColorStop(0,'#fffbe8');sg.addColorStop(.45,'#ffd166');sg.addColorStop(1,'#e76f1f');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sun.x,sun.y,25*zoom,0,TAU);ctx.fill();
+ label(sun.x,sun.y-34*zoom,'Sun','#ffe2a0','center',{kicker:'Solar System · Our star',title:'The Sun',body:'A G2V star containing 99.86% of the Solar System’s mass. Its light takes about 8 minutes 20 seconds to reach Earth.',facts:['G2V star','99.86% of system mass','Light to Earth: 8m 20s'],source:SCENES[1].source},34);
+ const bodies=PLANETS.map((p,i)=>{const speed=TAU/(46*Math.sqrt(p.period)),a=i*1.37+time*speed;return{p,a,q:project(p.orbit*Math.cos(a),0,p.orbit*Math.sin(a))}}).sort((a,b)=>a.q.z-b.q.z);
+ bodies.forEach(({p,a,q})=>{const r=drawPlanet(q,p,a);
+   p.moons.forEach((m,j)=>{const ma=time*(.55/(j+1)) + j*1.7+iPhase(p.name),mr=r*(1.75+j*.48),mx=q.x+Math.cos(ma)*mr,my=q.y+Math.sin(ma)*mr*.38;
+     ctx.fillStyle='rgba(240,244,255,.92)';ctx.beginPath();ctx.arc(mx,my,Math.max(1.2,r*.11),0,TAU);ctx.fill();
+     if(selected?.title===p.name)label(mx,my-8,m,'rgba(230,240,255,.88)','center')});
+   label(q.x,q.y-r-12,p.name,'#f2f6ff','center',{kicker:'Solar System · Planet',title:p.name,body:p.body,facts:p.facts,source:SCENES[1].source},Math.max(26,r+12));
+ });
+ const pa=2.4+time*.0018,pq=project(1.18*Math.cos(pa),.018,1.18*Math.sin(pa));drawGlow(pq.x,pq.y,18,[210,190,255],.5);ctx.fillStyle='#d9c8ff';ctx.beginPath();ctx.arc(pq.x,pq.y,4.2*zoom,0,TAU);ctx.fill();
+ label(pq.x,pq.y-13,'Pluto','#e2d4ff','center',{kicker:'Solar System · Dwarf planet',title:'Pluto',body:'A beloved dwarf planet in the Kuiper Belt, with nitrogen glaciers, water-ice mountains and its large moon Charon.',facts:['39.5 AU average','248-year orbit','Charon'],source:SCENES[1].source},26);
+ const beltQ=project(.51*Math.cos(-.7),0,.51*Math.sin(-.7));label(beltQ.x,beltQ.y,'Asteroid Belt','rgba(255,220,170,.78)','left');
+ const kuiperQ=project(1.24*Math.cos(2.8),0,1.24*Math.sin(2.8));label(kuiperQ.x,kuiperQ.y,'Kuiper Belt','rgba(170,225,255,.78)','left');
+}
+function iPhase(s){return hashString(s)%628/100}
+
+// ---------- Nearby stars ----------
+function starColor(type){const t=type[0];return t==='A'?[190,220,255]:t==='F'?[255,244,200]:t==='G'?[255,220,140]:t==='K'?[255,180,105]:[255,125,95]}
+const nearby=CATALOG.map((s,i)=>{const ra=s.ra*Math.PI/180,dec=s.dec*Math.PI/180,d=s.ly/20;return{...s,i,x:d*Math.cos(dec)*Math.cos(ra),y:-d*Math.sin(dec),z:d*Math.cos(dec)*Math.sin(ra),c:starColor(s.type)}});
+const famous=new Set(['Sun','Proxima Centauri','Alpha Centauri A','Alpha Centauri B',"Barnard's Star",'Sirius A','Tau Ceti','Epsilon Eridani','61 Cygni A','Procyon A','Altair','Vega']);
+const mobileFamous=new Set(['Sun','Proxima Centauri','Alpha Centauri A','Sirius A','Tau Ceti','Altair']);
+function drawNearby(){
+ // reference rings at 5,10,15,20 ly
+ [5,10,15,20].forEach(ly=>{orbitPath(ly/20,'rgba(130,190,255,.13)');const q=project(ly/20,0,0);label(q.x,q.y,ly+' ly','rgba(150,205,255,.62)','left')});
+ nearby.forEach(s=>{
+   const q=project(s.x,s.y,s.z),base=project(s.x,0,s.z);
+   if(famous.has(s.name)||selected?.title===s.name){ctx.strokeStyle='rgba(150,210,255,.18)';ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(base.x,base.y);ctx.stroke()}
+   const r=s.name==='Sun'?7:clamp(2.2+Math.sqrt(s.mass)*2.6,2.4,7);
+   drawGlow(q.x,q.y,r*4.6,s.c,s.name==='Sun'?.85:.5);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,Math.max(1.4,r*.42),0,TAU);ctx.fill();
+   const data={kicker:'Nearby Stars · Real catalog',title:s.name,body:s.name==='Sun'?'Our G2V star and the origin of Asterion’s nearby-star map. Every other point is placed relative to home.':`${s.name} is a ${s.type} star about ${s.ly} light-years from the Sun. Its position here comes from its J2000 right ascension and declination.`,facts:[s.ly+' light-years',s.type,s.mass+' solar masses'],source:SCENES[2].source};
+   if((isSmall()?mobileFamous:famous).has(s.name)||selected?.title===s.name)label(q.x,q.y-r-7,s.name,rgba(s.c,.96),'center',data,30);
+   else clickables.push({x:q.x,y:q.y,r:18,data});
+ });
+}
+
+// ---------- Local Group ----------
+const GALAXIES=[
+ {name:'Milky Way',x:-.48,y:.08,z:0,size:.34,type:'barred',tilt:.55,spin:.006,color:[255,220,165],body:'Our barred spiral home. Everything in the first three chapters lives inside this one galaxy.',facts:['Our galaxy','≈100,000 ly disc','Barred spiral']},
+ {name:'Large Magellanic Cloud',x:-.78,y:-.34,z:.18,size:.15,type:'irregular',tilt:.3,spin:.01,color:[170,220,255],body:'A satellite galaxy of the Milky Way and a furious star factory. The Tarantula Nebula inside it is one of the most active star-forming regions nearby.',facts:['≈163,000 ly away','Irregular galaxy','Tarantula Nebula']},
+ {name:'Small Magellanic Cloud',x:-.96,y:-.52,z:-.12,size:.105,type:'irregular',tilt:.7,spin:.012,color:[190,205,255],body:'A smaller companion galaxy, rich in gas and young stars, slowly being pulled by the Milky Way and its larger Magellanic sibling.',facts:['≈200,000 ly away','Dwarf irregular','Milky Way satellite']},
+ {name:'Andromeda · M31',x:.58,y:-.18,z:-.25,size:.46,type:'spiral',tilt:1.05,spin:.004,color:[255,205,160],body:'The great neighbouring spiral, about 2.54 million light-years away and approaching us. In billions of years, Andromeda and the Milky Way are expected to merge into a new galaxy.',facts:['≈2.54m ly away','Spiral galaxy','Approaching the Milky Way']},
+ {name:'Triangulum · M33',x:.82,y:.42,z:.28,size:.27,type:'spiral',tilt:.42,spin:.006,color:[175,220,255],body:'The third great spiral of the Local Group, smaller than Andromeda and the Milky Way but rich in glowing star-forming regions.',facts:['≈2.73m ly away','Spiral galaxy','Local Group member']},
+ {name:'Barnard’s Galaxy · NGC 6822',x:-.05,y:.62,z:.42,size:.11,type:'irregular',tilt:.5,spin:.009,color:[255,180,190],body:'A nearby irregular dwarf galaxy, one of the closest galaxies beyond the Magellanic Clouds.',facts:['≈1.63m ly away','Irregular dwarf','Local Group member']}
+];
+const localParticles=GALAXIES.map((g,gi)=>{const rand=rng(1000+gi*777),pts=[],count=g.size>.4?6500:g.size>.25?4800:2200;
+ for(let i=0;i<count;i++){let r,th,y;
+  if(g.type==='irregular'){r=Math.pow(rand(),.65);th=rand()*TAU;y=gauss(rand)*.16}
+  else if(rand()<.24){r=Math.pow(rand(),1.8)*.34;th=rand()*TAU;y=gauss(rand)*.07}
+  else{const arm=i%2;r=.12+Math.pow(rand(),.72)*.88;th=arm*Math.PI+2.5*Math.log(r/.12)+gauss(rand)*.13;y=gauss(rand)*.025}
+  pts.push({r,th,y,c:rand()<.28?[165,210,255]:rand()<.08?[255,140,200]:g.color,s:.42+rand()*1.05,a:.2+rand()*.62});
+ }return pts});
+function drawLocal(){
+ ctx.save();ctx.strokeStyle='rgba(150,190,255,.10)';ctx.lineWidth=1;
+ const centers=GALAXIES.map(g=>project(g.x,g.y,g.z));
+ [[0,1],[0,2],[0,3],[3,4],[0,5]].forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(centers[a].x,centers[a].y);ctx.lineTo(centers[b].x,centers[b].y);ctx.stroke()});ctx.restore();
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ GALAXIES.forEach((g,gi)=>{const rot=time*g.spin;
+   localParticles[gi].forEach((p,i)=>{if(i%drawStride)return;const a=p.th+rot,lx=p.r*g.size*Math.cos(a),lz=p.r*g.size*Math.sin(a);
+     const y=p.y*g.size+lz*Math.sin(g.tilt)*.55,z=g.z+lz*Math.cos(g.tilt);
+     point(g.x+lx,g.y+y,z,p.c,p.s,p.a)});
+ });
+ ctx.restore();
+ GALAXIES.forEach((g,i)=>{const q=centers[i];drawGlow(q.x,q.y,g.size*Math.min(W,H)*.24,g.color,.34);marker(q,g.color,4,false);
+  label(q.x,q.y-g.size*Math.min(W,H)*.2,isSmall()?({'Large Magellanic Cloud':'LMC','Small Magellanic Cloud':'SMC','Andromeda · M31':'Andromeda','Triangulum · M33':'Triangulum','Barnard’s Galaxy · NGC 6822':'Barnard’s'}[g.name]||g.name):g.name,rgba(g.color,.97),'center',{kicker:'Local Group · Real galaxy',title:g.name,body:g.body,facts:g.facts,source:SCENES[3].source},42)});
+}
+
+// ---------- Asterion Deep Field ----------
+const SYL=['Ael','Vor','Kyn','Tha','Mir','Sol','Nym','Zae','Ori','Lun','Vel','Ash','Rho','Ith','Eos','Nyx'];
+function deepInfo(){const h=hashString(deepSeed+':'+deepCell),rand=rng(h);const name=SYL[h%SYL.length]+SYL[Math.floor(rand()*SYL.length)].toLowerCase()+'ara';
+ const morph=['Spiral','Barred spiral','Elliptical','Irregular'][h%4];return{h,rand,name,morph,stars:80+Math.floor(rand()*900),planets:200+Math.floor(rand()*2400)}}
+let deepCacheKey='',deepParticles=[];
+function buildDeep(){const key=deepSeed+':'+deepCell;if(key===deepCacheKey)return;deepCacheKey=key;const info=deepInfo(),rand=rng(info.h),pts=[];
+ for(let i=0;i<21000;i++){let r,th,y;
+  if(info.morph==='Elliptical'){r=Math.pow(rand(),.48);th=rand()*TAU;y=gauss(rand)*.34*(1-r*.55)}
+  else if(info.morph==='Irregular'){r=Math.pow(rand(),.62);th=rand()*TAU+Math.sin(r*7)*.35;y=gauss(rand)*.13}
+  else if(rand()<.2){r=Math.pow(rand(),1.7)*.32;th=rand()*TAU;y=gauss(rand)*.055}
+  else{const arm=i%(info.morph==='Barred spiral'?2:3);r=.1+Math.pow(rand(),.72)*.92;th=arm*TAU/(info.morph==='Barred spiral'?2:3)+2.65*Math.log(r/.1)+gauss(rand)*.11;y=gauss(rand)*.026}
+  pts.push({r,th,y,c:rand()<.3?[155,215,255]:rand()<.07?[255,135,205]:rand()<.55?[255,224,170]:[245,248,255],s:.42+rand()*1.15,a:.18+rand()*.64});
+ }deepParticles=pts}
+function drawDeep(){buildDeep();const info=deepInfo(),rot=time*.005;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ deepParticles.forEach((p,i)=>{if(i%drawStride)return;point(p.r*Math.cos(p.th+rot),p.y,p.r*Math.sin(p.th+rot),p.c,p.s,p.a)});
+ ctx.restore();
+ const q=project(0,0,0);drawGlow(q.x,q.y,82*zoom,[255,190,105],.68);
+ label(q.x,q.y-92*zoom,info.name,'#ffe2a0','center',{kicker:'Asterion Deep Field · Fictional generated galaxy',title:info.name,body:`A reproducible ${info.morph.toLowerCase()} galaxy at seed ${deepSeed}, cell ${deepCell},0,0. Asterion can rebuild this exact address forever; its worlds are fictional.`,facts:[info.morph,'Seed '+deepSeed,'Cell '+deepCell+',0,0',info.planets.toLocaleString()+' generated planets'],source:SCENES[4].source},52);
+ $('hud').innerHTML=`Asterion deep field<br>Seed ${deepSeed} · Cell ${deepCell},0,0`;
+}
+
+// ---------- Free Universe flight ----------
+const freeGalaxyOffsets=(()=>{const rand=rng(777001),pts=[];
+ for(let i=0;i<300;i++){let r,th,y;
+  if(rand()<.22){r=Math.pow(rand(),1.7)*.34;th=rand()*TAU;y=gauss(rand)*.06}
+  else{const arm=i%2;r=.1+Math.pow(rand(),.72)*.9;th=arm*Math.PI+2.55*Math.log(r/.1)+gauss(rand)*.12;y=gauss(rand)*.028}
+  pts.push({r,th,y,jx:gauss(rand)*.08,jy:gauss(rand)*.08,jz:gauss(rand)*.08,s:.45+rand()*1.1,a:.22+rand()*.62});
+ }return pts})();
+const FREE_LANDMARKS=[
+ {name:'Andromeda · M31',pos:[-15,5,-44],size:8.5,color:[255,205,160],morph:'Spiral',body:'The great neighbouring spiral, about 2.54 million light-years from the Milky Way and approaching us.',facts:['Real galaxy','≈2.54m ly away','Spiral']},
+ {name:'Triangulum · M33',pos:[19,-6,-58],size:5.8,color:[175,220,255],morph:'Spiral',body:'The third great spiral of the Local Group, about 2.73 million light-years away.',facts:['Real galaxy','≈2.73m ly away','Spiral']},
+ {name:'Large Magellanic Cloud',pos:[-9,-6,-25],size:3.4,color:[170,220,255],morph:'Irregular',body:'A satellite galaxy of the Milky Way, about 163,000 light-years away and rich in star formation.',facts:['Real galaxy','≈163,000 ly away','Irregular']},
+ {name:'Small Magellanic Cloud',pos:[11,8,-31],size:2.6,color:[190,205,255],morph:'Irregular',body:'A smaller Magellanic companion galaxy, about 200,000 light-years away.',facts:['Real galaxy','≈200,000 ly away','Dwarf irregular']},
+ {name:'Milky Way',pos:[0,2,27],size:7.5,color:[255,220,165],morph:'Barred spiral',body:'Home. Turn around and fly back toward the barred spiral that contains the Sun, Earth and every star in the nearby catalog.',facts:['Real galaxy','Our home','Barred spiral']}
+];
+function freeBasis(){
+ const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+ const f={x:sy*cp,y:sp,z:-cy*cp},r={x:cy,y:0,z:sy};
+ const u={x:r.y*f.z-r.z*f.y,y:r.z*f.x-r.x*f.z,z:r.x*f.y-r.y*f.x};
+ return{f,r,u};
+}
+function freeProject(pos){
+ const d={x:pos.x-freeCam.x,y:pos.y-freeCam.y,z:pos.z-freeCam.z},b=freeBasis();
+ const cx=d.x*b.r.x+d.y*b.r.y+d.z*b.r.z,cy=d.x*b.u.x+d.y*b.u.y+d.z*b.u.z,cz=d.x*b.f.x+d.y*b.f.y+d.z*b.f.z;
+ if(cz<.35)return null;
+ const focal=Math.min(W,H)*.92*zoom,c=viewCenter();
+ return{x:c.x+cx/cz*focal,y:c.y-cy/cz*focal,z:cz,dist:Math.hypot(d.x,d.y,d.z),focal};
+}
+function updateFree(dt){
+ if(scene!==5||!playing)return;
+ const b=freeBasis();let ix=joy.x,iy=-joy.y,iz=verticalInput;
+ if(keysDown.has('KeyA'))ix-=1;if(keysDown.has('KeyD'))ix+=1;
+ if(keysDown.has('KeyW')||keysDown.has('ArrowUp'))iy+=1;
+ if(keysDown.has('KeyS')||keysDown.has('ArrowDown'))iy-=1;
+ if(keysDown.has('KeyE'))iz+=1;if(keysDown.has('KeyQ'))iz-=1;
+ const len=Math.hypot(ix,iy,iz);if(len>1){ix/=len;iy/=len;iz/=len}
+ const speed=(boost||keysDown.has('ShiftLeft')||keysDown.has('ShiftRight'))?8.5:2.6;
+ const desired={x:(b.r.x*ix+b.f.x*iy)*speed,y:(b.r.y*ix+b.f.y*iy+iz)*speed,z:(b.r.z*ix+b.f.z*iy)*speed};
+ const blend=1-Math.exp(-dt*3.2);
+ freeVel.x=lerp(freeVel.x,desired.x,blend);freeVel.y=lerp(freeVel.y,desired.y,blend);freeVel.z=lerp(freeVel.z,desired.z,blend);
+ freeCam.x+=freeVel.x*dt;freeCam.y+=freeVel.y*dt;freeCam.z+=freeVel.z*dt;
+}
+function drawFreeGalaxy(center,size,color,morph,seed,data=null){
+ const q=freeProject(center);if(!q||q.dist>95)return;
+ const screenR=size/q.z*q.focal;if(screenR<2)return;
+ drawGlow(q.x,q.y,screenR*1.15,color,clamp(.55-q.dist/180,.12,.5));
+ const rot=time*.01+(seed%628)/100,tilt=.45+(seed%40)/100;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ freeGalaxyOffsets.forEach((p,i)=>{if(i%drawStride)return;
+  let lx,lz,ly;
+  if(morph==='Elliptical'){lx=p.r*Math.cos(p.th);lz=p.r*Math.sin(p.th);ly=p.y*3.2}
+  else if(morph==='Irregular'){lx=p.r*Math.cos(p.th)+p.jx;lz=p.r*Math.sin(p.th)+p.jz;ly=p.y+p.jy}
+  else{lx=p.r*Math.cos(p.th+rot);lz=p.r*Math.sin(p.th+rot);ly=p.y}
+  const pos={x:center.x+lx*size,y:center.y+(ly+lz*Math.sin(tilt)*.55)*size,z:center.z+lz*Math.cos(tilt)*size};
+  const pq=freeProject(pos);if(!pq)return;
+  const a=p.a*clamp(1.25-q.dist/85,.12,1),r=clamp(p.s*18/pq.z,.35,2.4);
+  ctx.fillStyle=rgba(randColor(seed+i,color),a);ctx.beginPath();ctx.arc(pq.x,pq.y,r,0,TAU);ctx.fill();
+ });
+ ctx.restore();
+ if(data&&q.dist<72)label(q.x,q.y-screenR*.72,data.title,rgba(color,.97),'center',data,Math.max(34,screenR*.55));
+}
+function randColor(seed,base){const h=hashString(String(seed))%100;return h<24?[165,215,255]:h<31?[255,140,205]:h<58?base:[245,248,255]}
+function drawFree(){
+ // Endless deterministic star sectors around the pilot.
+ const cell=10,base={x:Math.floor(freeCam.x/cell),y:Math.floor(freeCam.y/cell),z:Math.floor(freeCam.z/cell)};
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(let ix=-2;ix<=2;ix++)for(let iy=-2;iy<=2;iy++)for(let iz=-2;iz<=2;iz++){
+  const cx=base.x+ix,cy=base.y+iy,cz=base.z+iz,rand=rng(hashString(cx+','+cy+','+cz));
+  for(let i=0;i<64;i++){
+   const pos={x:(cx+rand())*cell,y:(cy+rand())*cell,z:(cz+rand())*cell};
+   const q=freeProject(pos);if(!q||q.dist>58)continue;
+   const c=rand()<.16?[165,215,255]:rand()<.24?[255,224,170]:[240,245,255];
+   const r=clamp((.7+rand()*1.5)*7/q.z,.35,3),a=clamp(1.15-q.dist/58,.08,.95);
+   if(boost&&Math.hypot(freeVel.x,freeVel.y,freeVel.z)>4){
+    const tail=freeProject({x:pos.x-freeVel.x*.035,y:pos.y-freeVel.y*.035,z:pos.z-freeVel.z*.035});
+    if(tail){ctx.strokeStyle=rgba(c,a*.55);ctx.lineWidth=Math.max(.6,r*.55);ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.lineTo(q.x,q.y);ctx.stroke()}
+   }
+   ctx.fillStyle=rgba(c,a);ctx.beginPath();ctx.arc(q.x,q.y,r,0,TAU);ctx.fill();
+  }
+ }
+ ctx.restore();
+ // Generated galaxies in larger deterministic sectors.
+ const gCell=30,gb={x:Math.floor(freeCam.x/gCell),y:Math.floor(freeCam.y/gCell),z:Math.floor(freeCam.z/gCell)};
+ for(let ix=-1;ix<=1;ix++)for(let iy=-1;iy<=1;iy++)for(let iz=-1;iz<=1;iz++){
+  const cx=gb.x+ix,cy=gb.y+iy,cz=gb.z+iz,h=hashString('galaxy:'+cx+','+cy+','+cz),rand=rng(h);
+  if(rand()<.28)continue;
+  const center={x:(cx+.18+rand()*.64)*gCell,y:(cy+.18+rand()*.64)*gCell,z:(cz+.18+rand()*.64)*gCell};
+  const morph=['Spiral','Barred spiral','Elliptical','Irregular'][h%4];
+  const name=SYL[h%SYL.length]+SYL[Math.floor(rand()*SYL.length)].toLowerCase()+'ara';
+  drawFreeGalaxy(center,3.2+rand()*4.6,rand()<.5?[255,214,165]:[170,218,255],morph,h,
+   {kicker:'Free Universe · Generated galaxy',title:name,body:`A fictional ${morph.toLowerCase()} galaxy in Asterion sector ${cx},${cy},${cz}. Fly closer, orbit it with your view, or keep travelling — sectors continue without an edge.`,facts:[morph,'Sector '+cx+','+cy+','+cz,'Generated · fictional'],source:SCENES[5].source});
+ }
+ FREE_LANDMARKS.forEach((g,i)=>drawFreeGalaxy({x:g.pos[0],y:g.pos[1],z:g.pos[2]},g.size,g.color,g.morph,9000+i*131,
+  {kicker:'Free Universe · Real landmark',title:g.name,body:g.body,facts:g.facts,source:SCENES[5].source}));
+ const speed=Math.hypot(freeVel.x,freeVel.y,freeVel.z);
+ $('freeHud').textContent=`Free Universe · X ${freeCam.x.toFixed(1)} · Y ${freeCam.y.toFixed(1)} · Z ${freeCam.z.toFixed(1)} · Speed ${speed.toFixed(1)}`;
+ $('hud').innerHTML=`Free Universe<br>Sector ${base.x},${base.y},${base.z}`;
+}
+
+// ---------- Render ----------
+function drawBackground(){
+ const g=ctx.createRadialGradient(W*.5,H*.46,0,W*.5,H*.46,Math.max(W,H)*.78);
+ g.addColorStop(0,'#0a1230');g.addColorStop(.42,'#05091d');g.addColorStop(1,'#010208');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const neb=[[W*.22,H*.25,W*.42,[65,80,190],.12],[W*.82,H*.7,W*.46,[120,55,160],.10],[W*.68,H*.16,W*.3,[0,130,170],.08]];
+ neb.forEach(([x,y,r,c,a])=>drawGlow(x,y,r,c,a));
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ bgStars.forEach(s=>{const x=((s.x+yaw*.012*s.z)%1+1)%1*W,y=((s.y+pitch*.008*s.z)%1+1)%1*H,a=.22+.58*s.z*(.72+.28*Math.sin(time*1.7+s.tw));
+  ctx.fillStyle=rgba(s.c,a);ctx.beginPath();ctx.arc(x,y,s.s,0,TAU);ctx.fill()});
+ ctx.restore();
+}
+function render(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;frameEMA=frameEMA*.94+(dt*1000)*.06;drawStride=frameEMA>27?2:1;
+ if(playing)time+=dt;
+ yaw=lerp(yaw,targetYaw,.075);pitch=lerp(pitch,targetPitch,.075);zoom=lerp(zoom,targetZoom,.08);
+ panX=lerp(panX,targetPanX,.12);panY=lerp(panY,targetPanY,.12);
+ transition=clamp(transition+dt*1.35,0,1);updateFree(dt);
+ clickables=[];drawBackground();
+ ctx.save();ctx.globalAlpha=.25+.75*transition;const c=viewCenter(),s=.965+.035*transition;ctx.translate(c.x,c.y);ctx.scale(s,s);ctx.translate(-c.x,-c.y);
+ [drawMilky,drawSolar,drawNearby,drawLocal,drawDeep,drawFree][scene]();
+ ctx.restore();
+ if(journey&&playing){journeyElapsed+=dt;const step=JOURNEY[journeyStep];if(journeyElapsed>step.seconds)nextJourney()}
+ requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+// ---------- Interaction ----------
+const pointers=new Map();let downAt=0,downX=0,downY=0,moved=0,lastPinch=0,lastCentroid=null;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});downAt=performance.now();downX=e.clientX;downY=e.clientY;moved=0;stopJourney();$('intro').classList.add('hide')});
+canvas.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId),dx=e.clientX-prev.x,dy=e.clientY-prev.y;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ moved+=Math.abs(dx)+Math.abs(dy);
+ if(pointers.size===1){
+  if(scene===5){targetYaw+=dx*.0055;targetPitch=clamp(targetPitch-dy*.005,-1.35,1.35)}
+  else{targetYaw+=dx*.006;targetPitch=clamp(targetPitch+dy*.005,-1.25,1.25)}
+ }
+ else if(pointers.size===2){
+  const pts=[...pointers.values()],d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+  const centroid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+  if(lastPinch)targetZoom=clamp(targetZoom*d/lastPinch,.38,3.4);
+  if(lastCentroid&&scene!==5){targetPanX=clamp(targetPanX+centroid.x-lastCentroid.x,-W*.45,W*.45);targetPanY=clamp(targetPanY+centroid.y-lastCentroid.y,-H*.4,H*.4)}
+  lastPinch=d;lastCentroid=centroid;
+ }
+});
+function endPointer(e){
+ const wasTap=pointers.size===1&&moved<9&&performance.now()-downAt<550;
+ pointers.delete(e.pointerId);if(pointers.size<2){lastPinch=0;lastCentroid=null}
+ if(wasTap){let best=null,bd=1e9;clickables.forEach(c=>{const d=Math.hypot(c.x-e.clientX,c.y-e.clientY);if(d<Math.max(c.r,28)&&d<bd){bd=d;best=c}});
+  if(best){selected=best.data;setInfo(best.data.kicker,best.data.title,best.data.body,best.data.facts,best.data.source)}}
+}
+canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('wheel',e=>{e.preventDefault();stopJourney();targetZoom=clamp(targetZoom*(e.deltaY<0?1.1:.9),.38,3.4)},{passive:false});
+$('zoomIn').onclick=()=>targetZoom=clamp(targetZoom*1.22,.38,3.4);
+$('zoomOut').onclick=()=>targetZoom=clamp(targetZoom/1.22,.38,3.4);
+$('resetBtn').onclick=()=>{const s=SCENES[scene];targetYaw=s.yaw;targetPitch=s.pitch;targetZoom=s.zoom;targetPanX=0;targetPanY=0;
+ if(scene===5){freeCam={x:0,y:0,z:0};freeVel={x:0,y:0,z:0}}showSceneInfo();selected=null};
+$('freeBtn').onclick=()=>{$('intro').classList.add('hide');setScene(5)};
+$('infoToggle').onclick=e=>{const card=$('infoCard');card.classList.toggle('collapsed');e.currentTarget.textContent=card.classList.contains('collapsed')?'+':'−'};
+$('fullBtn').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+$('labelBtn').onclick=e=>{labels=!labels;e.currentTarget.classList.toggle('active',labels)};
+$('pauseBtn').onclick=e=>{playing=!playing;e.currentTarget.textContent=playing?'Pause':'Play'};
+$('seedBtn').onclick=()=>{deepSeed=$('seedInput').value.trim()||'42';deepCell=0;deepCacheKey='';selected=null;showSceneInfo()};
+$('nextGalaxyBtn').onclick=()=>{deepCell++;deepCacheKey='';selected=null;transition=0};
+// Flight joystick + hold buttons (Android-first).
+const joystick=$('joystick'),joystickKnob=$('joystickKnob');let joyPointer=null;
+function setJoystick(e){
+ const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width*.34,len=Math.hypot(dx,dy);
+ if(len>max){dx*=max/len;dy*=max/len}
+ joy.x=dx/max;joy.y=dy/max;
+ joystickKnob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+}
+function clearJoystick(){joyPointer=null;joy.x=0;joy.y=0;joystickKnob.style.transform='translate(-50%,-50%)'}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);setJoystick(e)});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setJoystick(e)});
+joystick.addEventListener('pointerup',clearJoystick);joystick.addEventListener('pointercancel',clearJoystick);
+function holdButton(id,on,off){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();on();b.classList.add('active')});
+ const end=()=>{off();b.classList.remove('active')};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('pointerleave',end)}
+holdButton('boostBtn',()=>boost=true,()=>boost=false);
+holdButton('upBtn',()=>verticalInput=1,()=>{if(verticalInput===1)verticalInput=0});
+holdButton('downBtn',()=>verticalInput=-1,()=>{if(verticalInput===-1)verticalInput=0});
+addEventListener('keydown',e=>{keysDown.add(e.code);
+ if(e.key>='1'&&e.key<='6')setScene(+e.key-1);
+ if(e.key===' '){e.preventDefault();$('pauseBtn').click()}
+ if(scene!==5&&e.key==='ArrowRight')setScene(scene+1);
+ if(scene!==5&&e.key==='ArrowLeft')setScene(scene-1);
+});
+addEventListener('keyup',e=>keysDown.delete(e.code));
+
+// ---------- Journey ----------
+const JOURNEY=[
+ {scene:0,seconds:10,caption:'Our home is a barred spiral — hundreds of billions of suns turning in the dark.',yaw:-.9,pitch:.72,zoom:1.08},
+ {scene:0,seconds:9,caption:'We live in the Orion Spur, 26,000 light-years from the black hole at the centre.',yaw:.25,pitch:.5,zoom:1.28},
+ {scene:1,seconds:11,caption:'Fall inward… eight planets, one star, and the only known world with life.',yaw:-.55,pitch:.78,zoom:1.02},
+ {scene:2,seconds:10,caption:'Beyond the Sun: Proxima, Sirius, Tau Ceti — our real stellar neighbourhood.',yaw:.8,pitch:.42,zoom:1.12},
+ {scene:3,seconds:11,caption:'Farther still, Andromeda is coming to meet the Milky Way.',yaw:-.65,pitch:.62,zoom:1.05},
+ {scene:4,seconds:11,caption:'And beyond the known map, Asterion opens an endless addressable deep field.',yaw:-1,pitch:.66,zoom:1.12},
+ {scene:5,seconds:12,caption:'Now the universe is yours — take the joystick and fly anywhere.',yaw:.35,pitch:.08,zoom:1}
+];
+function applyJourney(){const s=JOURNEY[journeyStep];setScene(s.scene,true);targetYaw=s.yaw;targetPitch=s.pitch;targetZoom=s.zoom;
+ const c=$('caption');c.textContent=s.caption;c.classList.add('show');journeyElapsed=0}
+function nextJourney(){journeyStep++;if(journeyStep>=JOURNEY.length){stopJourney();return}applyJourney()}
+function startJourney(){journey=true;journeyStep=0;playing=true;$('pauseBtn').textContent='Pause';$('journeyBtn').classList.add('active');$('intro').classList.add('hide');applyJourney()}
+function stopJourney(){if(!journey)return;journey=false;$('journeyBtn').classList.remove('active');$('caption').classList.remove('show')}
+$('journeyBtn').onclick=()=>journey?stopJourney():startJourney();
+$('beginBtn').onclick=startJourney;
+$('exploreBtn').onclick=()=>{$('intro').classList.add('hide');setScene(5)};
+setScene(0);stopJourney();
+</script>
+</body>
+</html>

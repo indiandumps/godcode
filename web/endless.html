@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GODCODE — Endless Universe 3D</title>
+<style>
+ html,body{margin:0;height:100%;background:#010208;overflow:hidden;font-family:system-ui,sans-serif;color:#dbe7ff}
+ #c{position:fixed;inset:0;touch-action:none}
+ .hud{position:fixed;left:12px;top:12px;background:rgba(5,10,28,.55);border:1px solid rgba(140,180,255,.25);border-radius:14px;padding:10px 14px;pointer-events:none;z-index:3}
+ .hud b{letter-spacing:.14em;font-size:13px}.hud div{font-size:12px;opacity:.85;margin-top:2px}
+ .bar{position:fixed;right:12px;top:12px;display:flex;gap:6px;z-index:3}
+ button{background:rgba(10,18,44,.78);color:#dbe7ff;border:1px solid rgba(140,180,255,.35);border-radius:999px;padding:9px 13px;font-size:13px}
+ #hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);font-size:12px;opacity:.75;pointer-events:none;text-shadow:0 1px 6px #000;white-space:nowrap;z-index:3}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="hud"><b>GODCODE · ENDLESS UNIVERSE</b><div id="coords"></div><div id="level"></div></div>
+<div class="bar"><button id="back" style="display:none">← Back</button><button id="home">⌂ Home</button><button id="warp">✦ Warp</button></div>
+<div id="hint"></div>
+<script>
+"use strict";
+const SEED=42,cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H;function resize(){const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;
+ cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+function hash3(a,b,c){let h=BigInt(a)*0x9E3779B97F4A7C15n^BigInt(b|0)*0xBF58476D1CE4E5B9n^BigInt(c|0)*0x94D049BB133111EBn;
+ h=(h^(h>>30n))*0xBF58476D1CE4E5B9n;h=(h^(h>>27n))*0x94D049BB133111EBn;return h^(h>>31n);}
+function rng(seed){let s=Number(seed&0xffffffffn)>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+const GNAMES=['Aurelia','Vantara','Kestrel','Noctis','Suryan','Velora','Mira','Osiris','Lyra','Zenith','Amara','Cinder','Halcyon','Rudra','Selene','Vega','Orin','Tara','Kavya','Nila'];
+function sector(sx,sy){const r=rng(hash3(SEED,sx,sy));const n=Math.floor(r()*4);const g=[];
+ for(let i=0;i<n;i++){const t=r();const seed=hash3(SEED,sx*131+i,sy*137-i);const gr=rng(seed);
+  g.push({type:t<0.55?'spiral':t<0.85?'elliptical':'irregular',x:sx+r(),y:sy+r(),rad:0.06+r()*0.16,
+   arms:2+Math.floor(r()*4),spin:r()<0.5?-1:1,bright:0.4+r()*0.6,seed,sx,sy,
+   name:GNAMES[Math.floor(gr()*GNAMES.length)]+'-'+(100+Math.floor(gr()*900))});}
+ const stars=[];for(let i=0;i<70;i++)stars.push({x:sx+r(),y:sy+r(),b:r(),t:r()});
+ return{g,stars};}
+const sectorCache=new Map();
+function getSector(sx,sy){const k=sx+','+sy;let s=sectorCache.get(k);
+ if(!s){s=sector(sx,sy);if(sectorCache.size>500)sectorCache.clear();sectorCache.set(k,s);}return s;}
+// ---------- galaxy sprite for map mode ----------
+const spriteCache=new Map();
+function sprite(gal){const k=gal.seed.toString();let c=spriteCache.get(k);if(c)return c;
+ const S=256;c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+ const r=rng(gal.seed),tilt=0.45+r()*0.5,rot=r()*6.283,cx=128,cy=128,R=118;
+ x.globalCompositeOperation='lighter';const gauss=()=>(r()+r()+r()-1.5)/1.5;
+ for(let i=0;i<5200;i++){let px,py,col,a;
+  if(gal.type==='spiral'){const t=Math.pow(r(),0.65),arm=Math.floor(r()*gal.arms);
+   const ang=arm*6.283/gal.arms+gal.spin*t*3.4+gauss()*(0.10+0.25*(1-t));
+   const lx=Math.cos(ang)*R*t,ly=Math.sin(ang)*R*t*tilt;
+   px=cx+lx*Math.cos(rot)-ly*Math.sin(rot);py=cy+lx*Math.sin(rot)+ly*Math.cos(rot);
+   const core=Math.exp(-t*4);col=core>0.4?'#ffe9c4':(r()<0.06?'#ff9ec4':'#bcd2ff');a=0.05+0.5*core;}
+  else if(gal.type==='elliptical'){const ang=r()*6.283,rr=Math.abs(gauss())*R*0.8;
+   const lx=Math.cos(ang)*rr,ly=Math.sin(ang)*rr*tilt;
+   px=cx+lx*Math.cos(rot)-ly*Math.sin(rot);py=cy+lx*Math.sin(rot)+ly*Math.cos(rot);
+   col='#ffd9a0';a=0.04+0.45*Math.exp(-rr/(R*0.35));}
+  else{px=cx+gauss()*R*0.75;py=cy+gauss()*R*0.55;col=r()<0.1?'#ffb7d5':'#a8c8ff';a=0.10;}
+  x.globalAlpha=a*gal.bright;x.fillStyle=col;x.fillRect(px,py,1.3,1.3);}
+ const gr=x.createRadialGradient(cx,cy,0,cx,cy,R*0.32);
+ gr.addColorStop(0,'rgba(255,244,214,'+(0.85*gal.bright)+')');
+ gr.addColorStop(0.35,'rgba(255,220,170,'+(0.28*gal.bright)+')');gr.addColorStop(1,'rgba(255,220,170,0)');
+ x.globalAlpha=1;x.fillStyle=gr;x.fillRect(0,0,S,S);
+ if(spriteCache.size>300)spriteCache.clear();spriteCache.set(k,c);return c;}
+// ---------- state ----------
+let mode='map'; // map | galaxy | system | planet
+let cam={x:0.5,y:0.5,scale:Math.min(W,H)/3.2,rot:0};
+let view={az:0.6,el:0.55,dist:3.2}; // 3D orbit camera
+let curGal=null,curSys=null,curPlanet=null;
+let galParticles=null,sysData=null,planetPts=null,hitMarks=[];
+// ---------- 3D helpers ----------
+function project(x,y,z){const ca=Math.cos(view.az),sa=Math.sin(view.az),ce=Math.cos(view.el),se=Math.sin(view.el);
+ let X=x*ca-z*sa, Z=x*sa+z*ca, Y=y*ce-Z*se; Z=y*se+Z*ce;
+ const f=Math.min(W,H)*0.9/(view.dist+Z*0.35);
+ return[W/2+X*f,H/2-Y*f,Z,f];}
+function bgStars(t){const r=rng(12345n);ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<260;i++){const x=r()*W,y=r()*H,b=r();
+  ctx.globalAlpha=(0.12+0.7*b*b)*(0.8+0.2*Math.sin(t*0.7+i));
+  ctx.fillStyle=b>0.85?'#ffe6c0':'#dfe9ff';ctx.fillRect(x,y,b>0.93?2:1.2,b>0.93?2:1.2);}}
+// ---------- galaxy 3D ----------
+function buildGalaxy(gal){const r=rng(gal.seed);const pts=[];const gauss=()=>(r()+r()+r()-1.5)/1.5;
+ for(let i=0;i<9500;i++){let x,y,z,col,a;
+  if(gal.type==='spiral'){const t=Math.pow(r(),0.62),arm=Math.floor(r()*gal.arms);
+   const ang=arm*6.283/gal.arms+gal.spin*t*3.6+gauss()*(0.09+0.22*(1-t));
+   const rr=t; x=Math.cos(ang)*rr; z=Math.sin(ang)*rr;
+   y=gauss()*0.045*(1-t*0.6)+gauss()*0.10*Math.exp(-t*5); // thin disc + central bulge
+   const core=Math.exp(-t*4);
+   col=core>0.45?'255,233,196':(r()<0.07?'255,158,196':'188,210,255');a=0.10+0.75*core;}
+  else if(gal.type==='elliptical'){const ang=r()*6.283,rr=Math.abs(gauss())*0.75,ph=Math.acos(2*r()-1);
+   x=rr*Math.sin(ph)*Math.cos(ang);z=rr*Math.sin(ph)*Math.sin(ang);y=rr*Math.cos(ph)*0.62;
+   col='255,217,160';a=0.08+0.6*Math.exp(-rr*2.6);}
+  else{x=gauss()*0.7;z=gauss()*0.55;y=gauss()*0.3;col=r()<0.1?'255,183,213':'168,200,255';a=0.22;}
+  pts.push({x,y,z,col,a:a*gal.bright});}
+ // star systems embedded in the disc
+ const systems=[];const sr=rng(gal.seed^0x5eedn);
+ for(let i=0;i<42;i++){const t=Math.pow(sr(),0.7),ang=sr()*6.283;
+  systems.push({x:Math.cos(ang)*t,y:gauss()*0.03,z:Math.sin(ang)*t,
+   seed:hash3(SEED,Number(gal.seed&0xffffn),i*7919),
+   cls:'OBAFGKM'[Math.min(6,Math.floor(Math.pow(sr(),1.6)*7))],gal});}
+ return{pts,systems};}
+const STARCOL={O:'#9db8ff',B:'#bcd2ff',A:'#e8eeff',F:'#fff4d6',G:'#ffe9a8',K:'#ffc98a',M:'#ff9a6a'};
+function drawGalaxy(t){bgStars(t);hitMarks=[];
+ const spinA=t*0.008*curGal.spin; // very slow live rotation
+ const cs=Math.cos(spinA),sn=Math.sin(spinA);
+ ctx.globalCompositeOperation='lighter';
+ for(const p of galParticles.pts){const x=p.x*cs-p.z*sn,z=p.x*sn+p.z*cs;
+  const[px,py,Z]=project(x,p.y,z);if(px<-4||py<-4||px>W+4||py>H+4)continue;
+  const depth=Math.max(0.25,Math.min(1.4,1.1-Z*0.35));
+  ctx.globalAlpha=Math.min(1,p.a*depth);ctx.fillStyle='rgba('+p.col+',1)';
+  const sz=Z<-0.5?1.9:1.25;ctx.fillRect(px,py,sz,sz);}
+ // core glow
+ const[cx,cy]=project(0,0,0);
+ const gr=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.min(W,H)*0.16/view.dist*2.2);
+ gr.addColorStop(0,'rgba(255,246,220,0.95)');gr.addColorStop(0.4,'rgba(255,222,170,0.30)');gr.addColorStop(1,'rgba(255,222,170,0)');
+ ctx.globalAlpha=1;ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+ // system markers
+ for(const s of galParticles.systems){const x=s.x*cs-s.z*sn,z=s.x*sn+s.z*cs;
+  const[px,py]=project(x,s.y,z);if(px<0||py<0||px>W||py>H)continue;
+  const tw=0.7+0.3*Math.sin(t*1.2+s.x*30);
+  ctx.globalAlpha=tw;ctx.fillStyle=STARCOL[s.cls];
+  ctx.beginPath();ctx.arc(px,py,2.6,0,6.283);ctx.fill();
+  ctx.globalAlpha=0.35;ctx.beginPath();ctx.arc(px,py,6,0,6.283);ctx.strokeStyle=STARCOL[s.cls];ctx.stroke();
+  hitMarks.push({px,py,kind:'system',obj:s});}
+ ctx.globalAlpha=1;}
+// ---------- planetary system 3D ----------
+const PTYPES=[['Lava world',['#3a1408','#c33d12','#ff8a3c','#ffd23c']],
+ ['Desert world',['#6a4520','#b07c3f','#e0b070','#f4dcb0']],
+ ['Ocean world',['#062a52','#0d5a9e','#3c9be0','#bfe8ff']],
+ ['Living world',['#0a3a52','#1d7a4a','#57c785','#e8f4d8']],
+ ['Ice world',['#5a7a9e','#9ec4e0','#cfe8ff','#ffffff']],
+ ['Gas giant',['#6a4a2a','#b08a5a','#d8b48a','#f4e4c4']],
+ ['Ringed giant',['#7a6238','#c4a468','#e8d0a0','#fff4d8']]];
+function buildSystem(sys){const r=rng(sys.seed);const n=4+Math.floor(r()*4);const planets=[];
+ for(let i=0;i<n;i++){const a=0.34+i*0.21+r()*0.07;
+  const ti=a<0.5?0:a<0.68?1:a<0.9?(r()<0.5?2:3):a<1.12?4:(r()<0.5?5:6);
+  const seed=hash3(SEED,Number(sys.seed&0xffffn),i*104729);
+  planets.push({a,phase:r()*6.283,type:PTYPES[ti],size:0.028+r()*0.03,seed,
+   moons:Math.floor(r()*4),ring:ti===6,period:Math.pow(a/0.34,1.5)*90, // slow: 90s+ per orbit
+   pts:spherePts(seed,PTYPES[ti][1],620)});}
+ const belt=[];const br=rng(sys.seed^0xbe17n);
+ for(let i=0;i<900;i++){const ang=br()*6.283,rr=1.28+br()*0.22;
+  belt.push({x:Math.cos(ang)*rr,z:Math.sin(ang)*rr,y:(br()-0.5)*0.03,b:0.3+br()*0.7});}
+ return{planets,belt};}
+// particle sphere with proper surface mapping (noise continents / bands)
+function spherePts(seed,palette,N){const r=rng(seed);const pts=[];
+ const n1=r()*10,n2=r()*10,n3=r()*10;
+ for(let i=0;i<N;i++){const u=r()*2-1,th=r()*6.283,s=Math.sqrt(1-u*u);
+  const x=s*Math.cos(th),y=u,z=s*Math.sin(th);
+  const noise=Math.sin(x*3.1+n1)*Math.sin(y*2.7+n2)+Math.sin(z*3.7+n3)*0.7+Math.sin((x+z)*6.3+n2)*0.35;
+  let ci=noise<-0.55?0:noise<0.05?1:noise<0.65?2:3;
+  if(Math.abs(y)>0.86)ci=3; // polar caps
+  pts.push({x,y,z,col:palette[ci]});}
+ return pts;}
+function drawSphere(cx,cy,radius,pts,spin,lightAng){
+ for(const p of pts){const cs=Math.cos(spin),sn=Math.sin(spin);
+  const x=p.x*cs-p.z*sn,z=p.x*sn+p.z*cs;if(z<-0.12)continue; // front hemisphere
+  const px=cx+x*radius,py=cy-p.y*radius;
+  const light=0.16+0.84*Math.max(0,(x*Math.cos(lightAng)+0.55)*0.72);
+  ctx.globalAlpha=Math.min(1,light);ctx.fillStyle=p.col;
+  const sz=Math.max(1.1,radius*0.045);ctx.fillRect(px,py,sz,sz);}}
+function drawSystem(t){bgStars(t);hitMarks=[];
+ ctx.globalCompositeOperation='lighter';
+ // orbit paths
+ for(const p of sysData.planets){ctx.globalAlpha=0.15;ctx.strokeStyle='#9fc4ff';ctx.beginPath();
+  for(let i=0;i<=72;i++){const ang=i/72*6.283;
+   const[px,py]=project(Math.cos(ang)*p.a,0,Math.sin(ang)*p.a);
+   i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();}
+ // asteroid belt, slow drift
+ const beltA=t*0.004,cb=Math.cos(beltA),sb=Math.sin(beltA);
+ ctx.fillStyle='#c8b898';
+ for(const b of sysData.belt){const x=b.x*cb-b.z*sb,z=b.x*sb+b.z*cb;
+  const[px,py]=project(x,b.y,z);ctx.globalAlpha=b.b*0.8;ctx.fillRect(px,py,1.4,1.4);}
+ // central star
+ const[cx,cy]=project(0,0,0);const sr2=Math.min(W,H)*0.055/view.dist*2.4;
+ const gr=ctx.createRadialGradient(cx,cy,0,cx,cy,sr2*3.2);
+ gr.addColorStop(0,'rgba(255,252,238,1)');gr.addColorStop(0.22,STARCOL[curSys.cls]);
+ gr.addColorStop(1,'rgba(255,220,160,0)');
+ ctx.globalAlpha=1;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(cx,cy,sr2*3.2,0,6.283);ctx.fill();
+ // planets: particle spheres, slow Kepler orbits
+ for(const p of sysData.planets){
+  const ang=p.phase+t*6.283/p.period;
+  const wx=Math.cos(ang)*p.a,wz=Math.sin(ang)*p.a;
+  const[px,py,Z,f]=project(wx,0,wz);const radius=p.size*f*1.15;
+  drawSphere(px,py,radius,p.pts,t*0.03+p.phase,Math.atan2(-wz,-wx));
+  if(p.ring){ctx.globalAlpha=0.65;ctx.strokeStyle='#e8d8b0';ctx.beginPath();
+   ctx.ellipse(px,py,radius*2.1,radius*0.62,-0.35,0,6.283);ctx.stroke();
+   ctx.globalAlpha=0.35;ctx.beginPath();ctx.ellipse(px,py,radius*2.6,radius*0.78,-0.35,0,6.283);ctx.stroke();}
+  for(let m=0;m<p.moons;m++){const ma=t*0.05*(1+m*0.4)+m*2.1;
+   const mx=px+Math.cos(ma)*(radius*1.9+m*7),my=py+Math.sin(ma)*(radius*1.9+m*7)*0.55;
+   ctx.globalAlpha=0.95;ctx.fillStyle='#d8dee8';ctx.beginPath();ctx.arc(mx,my,2,0,6.283);ctx.fill();}
+  ctx.globalAlpha=0.9;ctx.fillStyle='#cfe2ff';ctx.font='12px system-ui';
+  ctx.fillText(p.type[0],px+radius+6,py-4);
+  hitMarks.push({px,py,kind:'planet',obj:p,r:Math.max(26,radius*1.6)});}
+ ctx.globalAlpha=1;}
+function drawPlanet(t){bgStars(t);hitMarks=[];
+ ctx.globalCompositeOperation='lighter';
+ const radius=Math.min(W,H)*0.34/view.dist*2.2;
+ // atmosphere
+ const gr=ctx.createRadialGradient(W/2,H/2,radius*0.9,W/2,H/2,radius*1.22);
+ gr.addColorStop(0,'rgba(120,190,255,0)');gr.addColorStop(0.75,'rgba(120,190,255,0.20)');gr.addColorStop(1,'rgba(120,190,255,0)');
+ ctx.globalAlpha=1;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(W/2,H/2,radius*1.22,0,6.283);ctx.fill();
+ drawSphere(W/2,H/2,radius,planetPts,view.az+t*0.01,0.7); // slow spin
+ // moons orbiting in 3D
+ for(let m=0;m<curPlanet.moons;m++){const ma=t*0.03*(1+m*0.35)+m*2.1;
+  const[mx,my]=project(Math.cos(ma)*1.7,Math.sin(ma)*0.35,Math.sin(ma)*1.7);
+  ctx.globalAlpha=0.95;ctx.fillStyle='#d8dee8';ctx.beginPath();ctx.arc(mx,my,7-m,0,6.283);ctx.fill();}
+ ctx.globalAlpha=1;}
+// ---------- map mode ----------
+function drawMap(t){const viewR=Math.hypot(W,H)/2/cam.scale+1;
+ const x0=Math.floor(cam.x-viewR),x1=Math.floor(cam.x+viewR);
+ const y0=Math.floor(cam.y-viewR),y1=Math.floor(cam.y+viewR);
+ ctx.globalCompositeOperation='lighter';hitMarks=[];
+ for(let sx=x0;sx<=x1;sx++)for(let sy=y0;sy<=y1;sy++)
+  for(const st of getSector(sx,sy).stars){
+   let dx=(st.x-cam.x)*cam.scale,dy=(st.y-cam.y)*cam.scale;
+   const c=Math.cos(cam.rot),s=Math.sin(cam.rot);
+   const px=W/2+dx*c-dy*s,py=H/2+dx*s+dy*c;
+   if(px<-4||py<-4||px>W+4||py>H+4)continue;
+   ctx.globalAlpha=0.15+0.85*Math.pow(st.b,3);
+   ctx.fillStyle=st.t<0.6?'#fff':st.t<0.85?'#cfe0ff':'#ffe6c0';
+   ctx.fillRect(px,py,st.b>0.92?2.2:1.2,st.b>0.92?2.2:1.2);}
+ for(let sx=x0;sx<=x1;sx++)for(let sy=y0;sy<=y1;sy++)
+  for(const g of getSector(sx,sy).g){
+   let dx=(g.x-cam.x)*cam.scale,dy=(g.y-cam.y)*cam.scale;
+   const c=Math.cos(cam.rot),s=Math.sin(cam.rot);
+   const px=W/2+dx*c-dy*s,py=H/2+dx*s+dy*c,size=g.rad*2*cam.scale*2.2;
+   if(px<-size||py<-size||px>W+size||py>H+size)continue;
+   ctx.save();ctx.translate(px,py);ctx.rotate(cam.rot+g.spin*t*0.008);
+   ctx.globalAlpha=Math.min(1,0.35+g.bright);
+   ctx.drawImage(sprite(g),-size/2,-size/2,size,size);ctx.restore();
+   hitMarks.push({px,py,kind:'galaxy',obj:g,r:Math.max(30,size*0.42)});}
+ ctx.globalAlpha=1;}
+// ---------- main loop ----------
+const levelEl=document.getElementById('level'),coordEl=document.getElementById('coords'),hintEl=document.getElementById('hint');
+function frame(now){const t=now/1000;
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ ctx.fillStyle='#010208';ctx.fillRect(0,0,W,H);
+ if(mode==='map'){drawMap(t);
+  coordEl.textContent='Sector ('+Math.floor(cam.x)+', '+Math.floor(cam.y)+') · seed '+SEED;
+  levelEl.textContent='Universe map — endless in every direction';
+  hintEl.textContent='Drag fly · Pinch zoom · Twist 360° · Tap a galaxy to enter it in 3D';}
+ else if(mode==='galaxy'){drawGalaxy(t);
+  coordEl.textContent=curGal.name+' · '+curGal.type+' galaxy · sector ('+curGal.sx+', '+curGal.sy+')';
+  levelEl.textContent='Full 3D galaxy · '+galParticles.pts.length.toLocaleString()+' particles · live slow rotation';
+  hintEl.textContent='Drag to orbit 360° · Pinch zoom · Tap a glowing star system';}
+ else if(mode==='system'){drawSystem(t);
+  coordEl.textContent='Star system · class '+curSys.cls+' star · '+curGal.name;
+  levelEl.textContent='Live 3D system · slow Kepler orbits · asteroid belt';
+  hintEl.textContent='Drag to orbit 360° · Pinch zoom · Tap a planet for close-up';}
+ else{drawPlanet(t);
+  coordEl.textContent=curPlanet.type[0]+' · '+curPlanet.moons+' moon(s)'+(curPlanet.ring?' · ringed':'');
+  levelEl.textContent='Particle-mapped surface · slow spin · atmosphere glow';
+  hintEl.textContent='Drag to rotate the planet · Pinch zoom';}
+ document.getElementById('back').style.display=mode==='map'?'none':'block';
+ requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+// ---------- controls ----------
+const pointers=new Map();let lastPinch=0,lastAng=0,moved=0,downAt=0;
+cv.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;downAt=Date.now();cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;
+ const p=pointers.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(pointers.size===1){moved+=Math.abs(dx)+Math.abs(dy);
+  if(mode==='map'){const c=Math.cos(-cam.rot),s=Math.sin(-cam.rot);
+   cam.x-=(dx*c-dy*s)/cam.scale;cam.y-=(dx*s+dy*c)/cam.scale;}
+  else{view.az+=dx*0.006;view.el=Math.max(-1.45,Math.min(1.45,view.el+dy*0.006));}}
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){const[a,b]=[...pointers.values()];
+  const d=Math.hypot(a.x-b.x,a.y-b.y),ang=Math.atan2(b.y-a.y,b.x-a.x);
+  if(lastPinch){const f=d/lastPinch;
+   if(mode==='map')cam.scale=Math.max(20,Math.min(4000,cam.scale*f));
+   else view.dist=Math.max(1.15,Math.min(7,view.dist/f));}
+  if(lastAng&&mode==='map')cam.rot+=ang-lastAng;
+  lastPinch=d;lastAng=ang;moved+=10;}});
+function endPointer(e){const wasTap=pointers.size===1&&moved<9&&Date.now()-downAt<400;
+ pointers.delete(e.pointerId);if(pointers.size<2){lastPinch=0;lastAng=0;}
+ if(wasTap)tap(e.clientX,e.clientY);}
+cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',endPointer);
+cv.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*0.0012);
+ if(mode==='map')cam.scale=Math.max(20,Math.min(4000,cam.scale*f));
+ else view.dist=Math.max(1.15,Math.min(7,view.dist/f));},{passive:false});
+function tap(px,py){let best=null,bd=1e9;
+ for(const h of hitMarks){const d=Math.hypot(h.px-px,h.py-py);
+  if(d<(h.r||30)&&d<bd){bd=d;best=h;}}
+ if(!best)return;
+ if(best.kind==='galaxy'){curGal=best.obj;galParticles=buildGalaxy(curGal);
+  view={az:0.6,el:0.55,dist:3.1};mode='galaxy';}
+ else if(best.kind==='system'){curSys=best.obj;sysData=buildSystem(curSys);
+  view={az:0.6,el:0.6,dist:3.4};mode='system';}
+ else if(best.kind==='planet'){curPlanet=best.obj;
+  planetPts=spherePts(curPlanet.seed,curPlanet.type[1],6500);
+  view={az:0,el:0.2,dist:2.2};mode='planet';}}
+document.getElementById('back').onclick=()=>{
+ if(mode==='planet')mode='system';else if(mode==='system')mode='galaxy';else if(mode==='galaxy')mode='map';};
+document.getElementById('home').onclick=()=>{mode='map';cam={x:0.5,y:0.5,scale:Math.min(W,H)/3.2,rot:0};};
+document.getElementById('warp').onclick=()=>{mode='map';cam.x=(Math.random()-0.5)*200000;cam.y=(Math.random()-0.5)*200000;};
+</script></body></html>
