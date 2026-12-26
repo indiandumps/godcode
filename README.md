@@ -1,8 +1,15 @@
-# GODCODE
+# GODCODE × ASTERION
 
-A small, hackable particle-universe engine: a C++17 compiler, virtual machine
-and renderer in a single source file, with a browser-based Universe Studio
-(the same C++ engine compiled to WebAssembly) and a fully offline Android app.
+Two universe engines combined into one explorable, particle-built cosmos:
+
+- **GODCODE** — a small, hackable C++17 particle-universe compiler, virtual
+  machine and renderer, with Universe Studio on the web and a fully offline
+  Android app.
+- **Asterion** — a deterministic C++17 universe engine with a real nearby-star
+  catalog, a NASA JPL-based Solar System model, a C API and an offline explorer.
+- **The Living Universe** — one offline page joining both: researched Milky
+  Way, Solar System, nearby stars and Local Group, then Asterion's generated
+  Deep Field and a joystick-flown Free Universe.
 
 Write a short program, press run, and watch a universe of thousands of
 particles evolve — galaxies, eclipses, blooms, waves, helices and Lorenz
@@ -20,6 +27,65 @@ attractors included.
   fully offline Android app (no permissions, no internet). Save world/photo
   exports go to `Downloads/GODCODE/`; the header **C++** button shows the
   full engine source in-app.
+- `web/living-universe.html` — the combined GODCODE × ASTERION experience.
+  Open it on Android or desktop; no server or account is required.
+- `living-universe/` — Living Universe template and builder. The builder
+  extracts the 77-entry star catalog directly from Asterion's C++ source.
+- `asterion/` — the complete Asterion engine, viewer sources, C API, examples,
+  tests and source notes.
+
+## The Living Universe
+
+Open [`web/living-universe.html`](web/living-universe.html) and choose
+**Begin the journey** or **Fly Free Universe**.
+
+1. **Milky Way** — barred spiral, named arms, Orion Spur, Sagittarius A*,
+   named nebulae and Omega Centauri.
+2. **Solar System** — eight planets in real order, named major moons,
+   asteroid belt, Pluto and the Kuiper Belt.
+3. **Nearby Stars** — the Sun plus Asterion's 76 catalog stars placed by
+   J2000 direction and distance.
+4. **Local Group** — Milky Way, Magellanic Clouds, Andromeda, Triangulum
+   and Barnard's Galaxy.
+5. **Deep Field** — reproducible Asterion galaxies, clearly labelled fictional.
+6. **Free Universe** — drag to look around and fly with a joystick through
+   endless deterministic sectors, with real named galaxies as landmarks.
+
+The Android layout keeps the universe clear above a compact information sheet
+and a separate chapter rail. Drag to orbit, pinch to zoom, use two fingers to
+pan, and tap named objects for facts.
+
+Accuracy boundary: real names, order, distances and catalog values are used in
+the researched chapters. Spiral-arm, nebula-marker, Local Group and flight-space
+positions are schematic visualisations, not survey maps. Solar System distances
+and body sizes are compressed for visibility. Generated Deep Field and Free
+Universe sector content is fictional and labelled as such.
+
+## Direction: researched first, built slowly
+
+The flagship direction is a proper universe built one researched piece at a
+time: Milky Way first, then the Solar System, nearest stars, named nebulae,
+neighbouring galaxies and the Local Group. No random blurry nonsense; sharp
+particles, correct names, slow motion and sources noted. The earlier random
+endless-sector explorer remains a prototype. Design notes:
+[docs/ENDLESS_UNIVERSE.md](docs/ENDLESS_UNIVERSE.md).
+
+**EU-1 (2026-12-26) — deterministic sector generator.** Space is an infinite
+integer grid of sectors. Nothing is stored: a hash of
+`(worldSeed, sectorX, sectorY)` seeds a small PRNG, so the same coordinates
+always regenerate the identical sector — galaxies (spiral / elliptical /
+irregular, with arms, spin, radius and a stable per-galaxy seed) and
+background field stars — on every device, forever. Try it:
+
+```sh
+./godcode --sector 42 7 -3
+# Sector (7, -3)  seed 42  hash 9b65d148e4eed51e
+# 2 galaxies, 50 field stars
+#   galaxy 1: spiral at (0.833, 0.895) radius 0.132 arms 3 spin + ...
+```
+
+EU-1 remains the deterministic foundation for generated sectors. Researched
+objects are added slowly on top of it rather than replaced by random content.
 
 ## Built-in universes
 
@@ -28,12 +94,29 @@ Galaxy · Eclipse · Bloom · Waves · Helix · Lorenz
 The starter world builds 5,500 particles. Programs are editable in the
 Studio's code tab and can be opened/saved as `.json`, `.gc` or `.txt` files.
 
-## Build and test the engine
+## Build and test
+
+GODCODE engine:
 
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  80 checks across compiler, VM, time and renderer
+# PASS  90 checks across compiler, VM, time, renderer and endless sectors
+```
+
+Asterion engine, C API, game example, viewer rebuild and native/JavaScript
+parity:
+
+```sh
+cd asterion
+make test
+```
+
+Rebuild the Living Universe after editing its template:
+
+```sh
+python3 living-universe/build_living_universe.py
+cp living-universe/index.html web/living-universe.html
 ```
 
 ## Build the Android app
@@ -64,9 +147,9 @@ result immediately.
 
 ## Contributing
 
-Issues and pull requests are welcome — new universes, renderer effects,
-language features, tests and documentation especially. Please run
-`./godcode --test` before submitting changes to the engine.
+Issues and pull requests are welcome — researched galaxies and objects,
+renderer effects, language features, tests and documentation especially.
+Please run the GODCODE and Asterion test suites before submitting changes.
 
 ## License
 
