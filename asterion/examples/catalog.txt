@@ -1,0 +1,5 @@
+# Sample J2000 input in degrees and light-years. More rows can follow.
+# Identifier           RA            Dec          Distance
+Proxima_Centauri      217.4291667   -62.6794444   4.2465
+Barnards_Star         269.4520833     4.6933333   5.9629
+Tau_Ceti               26.0170833   -15.9375     11.9118
