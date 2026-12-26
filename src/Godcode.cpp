@@ -8,6 +8,7 @@
     ./godcode --source 1 > universe.gc
     ./godcode --run universe.gc my-world.ppm 4.5
     ./godcode --eval "fn f(x){if(x<=1){return 1;}return x*f(x-1);} print(f(10));"
+    ./godcode --sector 42 7 -3   (one Endless Universe sector; deterministic)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -103,6 +104,108 @@ struct RNG {
     double unit(){return (double(next())+0.5)/4294967296.;}
     double bell(){return (unit()+unit()+unit()+unit()-2)*1.732050807568877;}
 };
+// ---------------------------------------------------------------------------
+// Endless Universe, phase EU-1: the deterministic sector generator.
+//
+// Space is an infinite integer grid of sectors (sectorX, sectorY) — negative
+// and positive, with no edges. Nothing about a sector is stored: a hash of
+// (worldSeed, sectorX, sectorY) seeds a small PRNG, so the same coordinates
+// always regenerate the identical galaxies and field stars, on every device,
+// forever. Later phases (camera, galaxy/star/planet detail) build on the
+// stable per-galaxy seed handed out here.
+using u64 = unsigned long long;
+static_assert(sizeof(u64)==8, "64-bit unsigned long long required");
+
+// SplitMix64 finalizer: a strong avalanche mix, so neighbouring sectors and
+// neighbouring seeds produce uncorrelated universes.
+inline u64 mix64(u64 x){
+    x^=x>>30; x*=0xbf58476d1ce4e5b9ULL;
+    x^=x>>27; x*=0x94d049bb133111ebULL;
+    x^=x>>31;
+    return x;
+}
+inline u64 sectorHash(u64 worldSeed,long long sectorX,long long sectorY){
+    u64 h=mix64(worldSeed+0x9e3779b97f4a7c15ULL);
+    h=mix64(h^u64(sectorX)*0xbf58476d1ce4e5b9ULL);
+    h=mix64(h^u64(sectorY)*0x94d049bb133111ebULL);
+    return h;
+}
+struct RNG64 {
+    u64 state;
+    u64 next(){return state=mix64(state+0x9e3779b97f4a7c15ULL);}
+    double unit(){return double(next()>>11)*(1.0/9007199254740992.0);} // [0,1)
+    double range(double a,double b){return a+(b-a)*unit();}
+    int below(int n){return int(next()%u64(n));}
+};
+
+enum GalaxyType { GalaxySpiral=0, GalaxyElliptical=1, GalaxyIrregular=2 };
+constexpr int MaxGalaxiesPerSector=3, MaxFieldStarsPerSector=96;
+struct Galaxy {
+    float x,y;        // centre inside the sector, each in [0,1)
+    float radius;     // in sector units
+    float rotation;   // radians, [0,tau)
+    float brightness; // 0..1, relative
+    float hue;        // 0..1 colour position (cool blue .. warm gold)
+    int type;         // GalaxyType
+    int arms;         // spiral arms (2..5); 0 for elliptical/irregular
+    int spin;         // +1 or -1, rotation direction
+    u64 seed;         // stable identity: star systems derive from this
+};
+struct FieldStar {
+    float x,y;        // inside the sector, each in [0,1)
+    float brightness; // 0..1, relative
+    float hue;        // 0..1 colour position (blue-hot .. red-cool)
+};
+struct Sector {
+    long long x,y;
+    u64 hash;
+    int galaxyCount, starCount;
+    Galaxy galaxies[MaxGalaxiesPerSector];
+    FieldStar stars[MaxFieldStarsPerSector];
+};
+
+// Generate one sector from scratch. Pure function of (worldSeed, x, y):
+// calling it again — tomorrow, on another device — returns the same sector.
+inline Sector generateSector(u64 worldSeed,long long sectorX,long long sectorY){
+    Sector s{}; s.x=sectorX; s.y=sectorY;
+    s.hash=sectorHash(worldSeed,sectorX,sectorY);
+    RNG64 rng{s.hash};
+    // Galaxy density: most of space is empty, clusters are rare.
+    // P(0)=0.35, P(1)=0.40, P(2)=0.17, P(3)=0.08  (mean 0.98 per sector).
+    double roll=rng.unit();
+    s.galaxyCount=roll<0.35?0:roll<0.75?1:roll<0.92?2:3;
+    for(int i=0;i<s.galaxyCount;++i){
+        Galaxy& g=s.galaxies[i];
+        g.seed=mix64(s.hash+0x9e3779b97f4a7c15ULL*u64(i+1));
+        RNG64 gr{g.seed};
+        g.radius=float(gr.range(0.06,0.22));
+        double margin=g.radius*0.55;
+        g.x=float(gr.range(margin,1-margin));
+        g.y=float(gr.range(margin,1-margin));
+        // Morphology mix, roughly the observed one: spirals dominate.
+        double kind=gr.unit();
+        g.type=kind<0.60?GalaxySpiral:kind<0.85?GalaxyElliptical:GalaxyIrregular;
+        g.arms=g.type==GalaxySpiral?2+gr.below(4):0;
+        g.rotation=float(gr.range(0,tau));
+        g.spin=gr.unit()<0.5?-1:1;
+        g.brightness=float(gr.range(0.35,1.0));
+        // Ellipticals skew warm/old, spirals and irregulars skew blue/young.
+        g.hue=float(g.type==GalaxyElliptical?gr.range(0.55,0.95)
+                                            :gr.range(0.0,0.6));
+    }
+    // Background field stars fill even the empty sectors.
+    s.starCount=24+rng.below(73); // 24..96
+    for(int i=0;i<s.starCount;++i){
+        FieldStar& st=s.stars[i];
+        st.x=float(rng.unit());
+        st.y=float(rng.unit());
+        double b=rng.unit();
+        st.brightness=float(0.08+0.92*b*b); // many faint, few bright
+        st.hue=float(rng.unit());
+    }
+    return s;
+}
+
 struct Vec {
     float x,y,z;
     Vec operator+(Vec b)const{return {x+b.x,y+b.y,z+b.z};}
@@ -1151,12 +1254,31 @@ void help(){
   --run file.gc [image.ppm] [t]    Run a script and optionally render at t
   --eval "print(6*7);"             Evaluate a program from the command line
   --guide                          Show the language reference
+  --sector [seed x y]              Show one Endless Universe sector (deterministic)
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
 
 )help";
     list();
+}
+void showSector(u64 seed,long long x,long long y){
+    Sector s=generateSector(seed,x,y);
+    const char* kinds[]={"spiral","elliptical","irregular"};
+    std::cout<<"Sector ("<<x<<", "<<y<<")  seed "<<seed
+             <<"  hash "<<std::hex<<s.hash<<std::dec<<"\n";
+    std::cout<<s.galaxyCount<<(s.galaxyCount==1?" galaxy, ":" galaxies, ")
+             <<s.starCount<<" field stars\n";
+    for(int i=0;i<s.galaxyCount;++i){
+        const Galaxy& g=s.galaxies[i];
+        std::cout<<"  galaxy "<<i+1<<": "<<kinds[g.type]
+                 <<" at ("<<std::fixed<<std::setprecision(3)<<g.x<<", "<<g.y<<")"
+                 <<" radius "<<g.radius<<" arms "<<g.arms
+                 <<" spin "<<(g.spin>0?"+":"-")
+                 <<" brightness "<<g.brightness
+                 <<" seed "<<std::hex<<g.seed<<std::dec<<"\n";
+    }
+    std::cout<<"Same seed + coordinates always regenerate this exact sector.\n";
 }
 int selfTest(){
     int count=0;
@@ -1206,7 +1328,53 @@ int selfTest(){
     }
     expect(!render(1,1,0)&&!render(4096,4096,1),"pixel bounds");
     expect(base64("Man")=="TWFu"&&base64("Hi")=="SGk=","base64");
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time and renderer\n";
+    // Endless Universe EU-1: deterministic sector generator.
+    {
+        Sector a=generateSector(42,7,-3), b=generateSector(42,7,-3);
+        bool same=a.hash==b.hash&&a.galaxyCount==b.galaxyCount&&a.starCount==b.starCount;
+        for(int i=0;i<a.galaxyCount;++i)
+            same=same&&a.galaxies[i].seed==b.galaxies[i].seed
+                     &&a.galaxies[i].x==b.galaxies[i].x&&a.galaxies[i].y==b.galaxies[i].y
+                     &&a.galaxies[i].type==b.galaxies[i].type
+                     &&a.galaxies[i].radius==b.galaxies[i].radius;
+        for(int i=0;i<a.starCount;++i)
+            same=same&&a.stars[i].x==b.stars[i].x&&a.stars[i].y==b.stars[i].y;
+        expect(same,"sector determinism: same seed+coords, identical sector");
+        expect(generateSector(42,8,-3).hash!=a.hash,"neighbouring sector differs");
+        expect(generateSector(43,7,-3).hash!=a.hash,"different world seed differs");
+        expect(generateSector(42,-1000000,1000000).hash!=a.hash,"far negative sector differs");
+        // Bounds and validity across a wide sweep, negatives included.
+        bool valid=true; long galaxies=0,stars=0,empty=0,types[3]={0,0,0};
+        for(long long y=-50;y<50;++y)for(long long x=-50;x<50;++x){
+            Sector s=generateSector(2026,x,y);
+            valid=valid&&s.galaxyCount>=0&&s.galaxyCount<=MaxGalaxiesPerSector
+                       &&s.starCount>=24&&s.starCount<=MaxFieldStarsPerSector;
+            galaxies+=s.galaxyCount; stars+=s.starCount;
+            if(!s.galaxyCount)++empty;
+            for(int i=0;i<s.galaxyCount;++i){
+                const Galaxy& g=s.galaxies[i]; ++types[g.type];
+                valid=valid&&g.x>=0&&g.x<1&&g.y>=0&&g.y<1
+                           &&g.radius>=0.06f&&g.radius<=0.22f
+                           &&g.type>=0&&g.type<=2&&(g.spin==1||g.spin==-1)
+                           &&(g.type!=GalaxySpiral||(g.arms>=2&&g.arms<=5))
+                           &&(g.type==GalaxySpiral||g.arms==0)
+                           &&g.brightness>=0.35f&&g.brightness<=1.0f;
+            }
+            for(int i=0;i<s.starCount;++i)
+                valid=valid&&s.stars[i].x>=0&&s.stars[i].x<1
+                           &&s.stars[i].y>=0&&s.stars[i].y<1
+                           &&s.stars[i].brightness>0&&s.stars[i].brightness<=1.0f;
+        }
+        expect(valid,"sector bounds and validity over 10000 sectors");
+        double meanGalaxies=galaxies/10000.0, emptyFrac=empty/10000.0;
+        expect(meanGalaxies>0.85&&meanGalaxies<1.12,"galaxy density near 0.98/sector");
+        expect(emptyFrac>0.28&&emptyFrac<0.42,"empty-sector fraction near 0.35");
+        expect(stars/10000.0>52&&stars/10000.0<68,"field-star density near 60/sector");
+        expect(types[0]>types[1]&&types[1]>types[2],"morphology order spiral>elliptical>irregular");
+        expect(types[0]/double(galaxies)>0.5&&types[0]/double(galaxies)<0.7,
+               "spiral share near 60%");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer and endless sectors\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -1258,6 +1426,19 @@ int start(int argc,char** argv){
     if(cmd=="--list"){list();return 0;}
     if(cmd=="--guide"){std::cout<<language;return 0;}
     if(cmd=="--test")return selfTest();
+    if(cmd=="--sector"){
+        if(argc==2){showSector(42,0,0);return 0;}
+        if(argc==5){
+            size_t e1=0,e2=0,e3=0;
+            u64 seed=std::stoull(argv[2],&e1);
+            long long x=std::stoll(argv[3],&e2),y=std::stoll(argv[4],&e3);
+            if(e1!=std::string(argv[2]).size()||e2!=std::string(argv[3]).size()
+               ||e3!=std::string(argv[4]).size())
+                throw std::runtime_error("Usage: --sector [seed x y]");
+            showSector(seed,x,y);return 0;
+        }
+        throw std::runtime_error("Usage: --sector [seed x y]");
+    }
     if(cmd=="--bundle"&&argc==4){bundle(argv[2],argv[3]);return 0;}
     if(cmd=="--source"&&argc==3){std::cout<<example(sceneId(argv[2]),2);return 0;}
     bool isRender=cmd=="--render"&&(argc==4||argc==5);
