@@ -2,6 +2,22 @@
 
 All notable changes to GODCODE. One real, tested improvement ships per day.
 
+## 2026-12-26 — Researched piece 1: the Milky Way catalogue
+
+- Engine: sourced Milky Way data in `src/Godcode.cpp` — barred-spiral
+  structure, ~100,000 ly disc, ~1,000 ly thin disc, ~30,000 ly central bar,
+  Sagittarius A* (4.297 million solar masses, GRAVITY 2022), Sun 8.277 kpc
+  from the centre in the minor Orion (Local) arm, 100–400 billion stars,
+  ~160 known globular clusters.
+- Five named spiral arms with Gaia DR3 mean Galactocentric radii and pitch
+  angles (Scutum-Centaurus, Sagittarius-Carina, Orion, Perseus,
+  Norma-Outer), ordered by mean radius; arm-connection uncertainty stated.
+- CLI: `./godcode --milky-way` prints the catalogue.
+- Docs: `docs/MILKY_WAY.md` with sources and honest uncertainties.
+- Tests: 10 new checks (arm order, trailing pitch, Orion/Sun placement,
+  kpc→ly conversion, proportions, Sgr A* mass, ranges). Suite now passes
+  100 checks. Android asset copy of the engine synced.
+
 ## 2026-12-26 — GODCODE × ASTERION: The Living Universe
 
 - Combined GODCODE with the complete Asterion universe engine in one repo.

@@ -84,6 +84,20 @@ background field stars — on every device, forever. Try it:
 #   galaxy 1: spiral at (0.833, 0.895) radius 0.132 arms 3 spin + ...
 ```
 
+**Researched piece 1 (2026-12-26) — the Milky Way catalogue.** The engine
+now carries our own galaxy as sourced data, not decoration: barred-spiral
+structure, ~100,000 ly disc, ~30,000 ly central bar, Sagittarius A* at
+4.297 million solar masses, the Sun 8.277 kpc from the centre in the minor
+Orion (Local) arm, and the five named arms (Scutum-Centaurus,
+Sagittarius-Carina, Orion, Perseus, Norma-Outer) with Gaia DR3 mean radii
+and pitch angles. Uncertainties are stated, not hidden. Try it:
+
+```sh
+./godcode --milky-way
+```
+
+Sources and honest uncertainties: [docs/MILKY_WAY.md](docs/MILKY_WAY.md).
+
 EU-1 remains the deterministic foundation for generated sectors. Researched
 objects are added slowly on top of it rather than replaced by random content.
 
@@ -101,7 +115,8 @@ GODCODE engine:
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  90 checks across compiler, VM, time, renderer and endless sectors
+# PASS  100 checks across compiler, VM, time, renderer, endless sectors
+# and the Milky Way catalogue
 ```
 
 Asterion engine, C API, game example, viewer rebuild and native/JavaScript
