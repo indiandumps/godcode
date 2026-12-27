@@ -10,6 +10,7 @@
     ./godcode --eval "fn f(x){if(x<=1){return 1;}return x*f(x-1);} print(f(10));"
     ./godcode --sector 42 7 -3   (one Endless Universe sector; deterministic)
     ./godcode --milky-way        (researched Milky Way structure catalogue)
+    ./godcode --solar-system     (researched Solar System catalogue)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -257,6 +258,91 @@ constexpr double MilkyWayStarsLow=100e9, MilkyWayStarsHigh=400e9;
 constexpr int MilkyWayGlobularClusters=160;       // known, approximate
 inline double sunGalactocentricLy(){return kiloparsecsToLightYears(SunGalactocentricKpc);}
 inline double milkyWayArmRadiusLy(int i){return kiloparsecsToLightYears(milkyWayArm(i).meanRadiusKpc);}
+
+// ---------------------------------------------------------------------------
+// Researched universe, piece 2: the Solar System proper (2026-12-27).
+//
+// The Sun, the eight planets in real order, the five IAU dwarf planets and
+// the two great belts, as sourced data in the engine — the same catalogue
+// the Living Universe chapter renders from. Sources and uncertainties:
+// docs/SOLAR_SYSTEM.md. In short:
+//   * Diameters, rotation/orbital periods, moon counts: NASA NSSDCA
+//     Planetary Fact Sheet (metric), moon counts as listed there in
+//     late 2026. Small-moon counts keep growing as surveys confirm more;
+//     the catalogue states the count it uses instead of pretending finality.
+//   * Semi-major axes in AU (1 AU = 149,597,870.7 km exactly, IAU 2012).
+//     Orbital periods obey Kepler's third law, T^2 proportional to a^3;
+//     the test suite checks every planet against it.
+//   * Negative rotation = retrograde spin (Venus, Uranus). All four giant
+//     planets have rings; Saturn's are simply the bright ones.
+//   * Dwarf planets are the five IAU-recognised ones; many more candidates
+//     exist and are not listed as confirmed.
+constexpr double KilometresPerAU=149597870.7; // exact by IAU definition
+inline double astronomicalUnitsToKm(double au){return au*KilometresPerAU;}
+// Kepler's third law around the Sun: period in years from semi-major axis.
+inline double keplerPeriodYears(double semiMajorAU){
+    return semiMajorAU<=0?0:__builtin_sqrt(semiMajorAU*semiMajorAU*semiMajorAU);
+}
+
+constexpr double SunDiameterKm=1392000;      // NASA fact sheet (mean)
+constexpr double SunSurfaceKelvin=5778;      // effective temperature
+constexpr double SunMassSharePercent=99.86;  // of all Solar System mass
+constexpr double SunAgeBillionYears=4.6;     // approximate
+
+struct Planet {
+    const char* name;
+    const char* kind;          // terrestrial / gas giant / ice giant
+    double semiMajorAU;        // mean distance from the Sun
+    double orbitalPeriodDays;  // one year on this planet, in Earth days
+    double diameterKm;         // equatorial diameter
+    double rotationHours;      // sidereal spin; negative = retrograde
+    double axialTiltDegrees;
+    int knownMoons;            // NASA fact sheet, late 2026; still growing
+    const char* majorMoons;    // named majors, "" when none
+    bool rings;
+};
+constexpr int PlanetCount=8;
+inline const Planet& planet(int i){
+    static const Planet planets[PlanetCount]={
+        {"Mercury","terrestrial", 0.387,   88.0,  4879,  1407.6,  0.0,  0,"",false},
+        {"Venus",  "terrestrial", 0.723,  224.7, 12104, -5832.5,177.4,  0,"",false},
+        {"Earth",  "terrestrial", 1.000,  365.2, 12756,    23.9, 23.4,  1,"Moon",false},
+        {"Mars",   "terrestrial", 1.524,  687.0,  6792,    24.6, 25.2,  2,"Phobos, Deimos",false},
+        {"Jupiter","gas giant",   5.203, 4331.0,142984,     9.9,  3.1, 95,
+         "Io, Europa, Ganymede, Callisto",true},
+        {"Saturn", "gas giant",   9.537,10747.0,120536,    10.7, 26.7,274,
+         "Titan, Enceladus, Rhea, Iapetus",true},
+        {"Uranus", "ice giant",  19.191,30589.0, 51118,   -17.2, 97.8, 28,
+         "Titania, Oberon, Umbriel, Ariel, Miranda",true},
+        {"Neptune","ice giant",  30.069,59800.0, 49528,    16.1, 28.3, 16,
+         "Triton, Proteus, Nereid",true},
+    };
+    return planets[i<0?0:(i>=PlanetCount?PlanetCount-1:i)];
+}
+constexpr int EarthIndex=2;
+
+struct DwarfPlanet {
+    const char* name;
+    double semiMajorAU;
+    double orbitalPeriodYears;
+    double diameterKm;   // approximate for the most distant ones
+    int knownMoons;
+    const char* note;
+};
+constexpr int DwarfPlanetCount=5; // the IAU-recognised five
+inline const DwarfPlanet& dwarfPlanet(int i){
+    static const DwarfPlanet dwarfs[DwarfPlanetCount]={
+        {"Ceres",   2.77,  4.60, 940,0,"largest body in the asteroid belt"},
+        {"Pluto",  39.48,247.94,2377,5,"Kuiper belt; largest moon Charon"},
+        {"Haumea", 43.22,284.12,1632,2,"fast-spinning elongated Kuiper belt world"},
+        {"Makemake",45.43,305.34,1430,1,"bright Kuiper belt world"},
+        {"Eris",   67.78,557.50,2326,1,"scattered disc; moon Dysnomia"},
+    };
+    return dwarfs[i<0?0:(i>=DwarfPlanetCount?DwarfPlanetCount-1:i)];
+}
+// The two belts, in AU from the Sun (approximate inner/outer edges).
+constexpr double AsteroidBeltInnerAU=2.2, AsteroidBeltOuterAU=3.2; // Mars..Jupiter
+constexpr double KuiperBeltInnerAU=30.0,  KuiperBeltOuterAU=50.0;  // beyond Neptune
 
 struct Vec {
     float x,y,z;
@@ -1308,6 +1394,7 @@ void help(){
   --guide                          Show the language reference
   --sector [seed x y]              Show one Endless Universe sector (deterministic)
   --milky-way                      Show the researched Milky Way catalogue
+  --solar-system                   Show the researched Solar System catalogue
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
@@ -1356,6 +1443,47 @@ void showMilkyWay(){
                  <<(i==SunArmIndex?"  <- Sun":"")<<"\n";
     }
     std::cout<<"  Arm connections are still debated; see docs/MILKY_WAY.md.\n";
+}
+void showSolarSystem(){
+    std::cout<<"Solar System — researched catalogue\n"
+             <<"  Sun: G-type star, "<<std::fixed<<std::setprecision(0)<<SunDiameterKm
+             <<" km across, surface "<<SunSurfaceKelvin<<" K, "
+             <<std::setprecision(2)<<SunMassSharePercent
+             <<"% of the system's mass, ~"<<std::setprecision(1)
+             <<SunAgeBillionYears<<" billion years old\n"
+             <<"  eight planets in real order (1 AU = "
+             <<std::setprecision(0)<<KilometresPerAU<<" km):\n";
+    for(int i=0;i<PlanetCount;++i){
+        const Planet& p=planet(i);
+        double years=p.orbitalPeriodDays/365.25;
+        std::cout<<"    "<<p.name<<" ("<<p.kind<<"): "
+                 <<std::setprecision(3)<<p.semiMajorAU<<" AU, year ";
+        if(years<2)std::cout<<std::setprecision(0)<<p.orbitalPeriodDays<<" days";
+        else std::cout<<std::setprecision(1)<<years<<" Earth years";
+        std::cout<<", "<<std::setprecision(0)<<p.diameterKm<<" km across, day "
+                 <<std::setprecision(1)<<absolute(p.rotationHours)<<" h"
+                 <<(p.rotationHours<0?" retrograde":"")
+                 <<", tilt "<<std::setprecision(1)<<p.axialTiltDegrees<<" deg, "
+                 <<p.knownMoons<<(p.knownMoons==1?" moon":" moons");
+        if(*p.majorMoons)std::cout<<" ("<<p.majorMoons<<")";
+        if(p.rings)std::cout<<", rings";
+        std::cout<<"\n";
+        if(i==3)std::cout<<"    asteroid belt ~"<<std::setprecision(1)
+                         <<AsteroidBeltInnerAU<<"-"<<AsteroidBeltOuterAU
+                         <<" AU (dwarf planet Ceres lives here)\n";
+    }
+    std::cout<<"  Kuiper belt ~"<<std::setprecision(0)<<KuiperBeltInnerAU<<"-"
+             <<KuiperBeltOuterAU<<" AU, home of Pluto and most dwarf planets\n"
+             <<"  dwarf planets (IAU-recognised five):\n";
+    for(int i=0;i<DwarfPlanetCount;++i){
+        const DwarfPlanet& d=dwarfPlanet(i);
+        std::cout<<"    "<<d.name<<": "<<std::setprecision(2)<<d.semiMajorAU
+                 <<" AU, year "<<std::setprecision(1)<<d.orbitalPeriodYears
+                 <<" Earth years, ~"<<std::setprecision(0)<<d.diameterKm
+                 <<" km across, "<<d.knownMoons
+                 <<(d.knownMoons==1?" moon":" moons")<<" — "<<d.note<<"\n";
+    }
+    std::cout<<"  Moon counts grow as surveys confirm more; see docs/SOLAR_SYSTEM.md.\n";
 }
 
 int selfTest(){
@@ -1484,7 +1612,65 @@ int selfTest(){
                &&milkyWayArm(99).meanRadiusKpc==milkyWayArm(MilkyWayArmCount-1).meanRadiusKpc,
                "arm lookup clamps out-of-range indices");
     }
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the Milky Way catalogue\n";
+    // Researched Solar System catalogue: order, Kepler, sourced values.
+    {
+        bool ordered=true, kepler=true, giantsRinged=true;
+        for(int i=0;i<PlanetCount;++i){
+            const Planet& p=planet(i);
+            if(i)ordered=ordered&&p.semiMajorAU>planet(i-1).semiMajorAU
+                                &&p.orbitalPeriodDays>planet(i-1).orbitalPeriodDays;
+            double years=p.orbitalPeriodDays/365.25;
+            double ratio=years/keplerPeriodYears(p.semiMajorAU);
+            kepler=kepler&&ratio>0.98&&ratio<1.02; // Kepler's third law, T^2 ~ a^3
+            if(i>=4)giantsRinged=giantsRinged&&p.rings;
+            else giantsRinged=giantsRinged&&!p.rings;
+        }
+        expect(PlanetCount==8&&ordered,"eight planets ordered by distance and year length");
+        expect(kepler,"every planet obeys Kepler's third law within 2%");
+        expect(planet(EarthIndex).semiMajorAU==1.0
+               &&absolute(astronomicalUnitsToKm(1)-149597870.7)<1e-6
+               &&absolute(keplerPeriodYears(1)-1)<1e-12,
+               "Earth defines 1 AU and the one-year Kepler anchor");
+        expect(planet(4).diameterKm>planet(5).diameterKm
+               &&planet(0).diameterKm<planet(3).diameterKm
+               &&SunDiameterKm>100*planet(EarthIndex).diameterKm,
+               "Jupiter largest planet, Mercury smallest, Sun over 100 Earths wide");
+        expect(planet(1).rotationHours<0&&planet(6).rotationHours<0
+               &&planet(6).axialTiltDegrees>90&&planet(1).axialTiltDegrees>90,
+               "Venus and Uranus spin retrograde; Uranus rolls on its side");
+        expect(planet(0).knownMoons==0&&planet(1).knownMoons==0
+               &&planet(2).knownMoons==1&&planet(3).knownMoons==2
+               &&planet(5).knownMoons>planet(4).knownMoons
+               &&planet(4).knownMoons>planet(6).knownMoons
+               &&planet(6).knownMoons>planet(7).knownMoons,
+               "moon counts: none for Mercury/Venus, Saturn leads the giants");
+        expect(giantsRinged,"all four giant planets have rings, terrestrials do not");
+        bool dwarfOrder=true;
+        for(int i=1;i<DwarfPlanetCount;++i)
+            dwarfOrder=dwarfOrder&&dwarfPlanet(i).semiMajorAU>dwarfPlanet(i-1).semiMajorAU;
+        expect(DwarfPlanetCount==5&&dwarfOrder
+               &&dwarfPlanet(1).semiMajorAU>planet(7).semiMajorAU
+               &&dwarfPlanet(0).semiMajorAU>AsteroidBeltInnerAU
+               &&dwarfPlanet(0).semiMajorAU<AsteroidBeltOuterAU,
+               "five dwarf planets ordered; Pluto beyond Neptune, Ceres in the belt");
+        expect(AsteroidBeltInnerAU>planet(3).semiMajorAU
+               &&AsteroidBeltOuterAU<planet(4).semiMajorAU
+               &&absolute(KuiperBeltInnerAU-planet(7).semiMajorAU)<1
+               &&KuiperBeltOuterAU>dwarfPlanet(1).semiMajorAU,
+               "asteroid belt between Mars and Jupiter; Kuiper belt starts at Neptune");
+        expect(SunMassSharePercent>99.8&&SunMassSharePercent<99.9
+               &&SunSurfaceKelvin>5700&&SunSurfaceKelvin<5850
+               &&SunAgeBillionYears>4.5&&SunAgeBillionYears<4.7,
+               "Sun holds 99.86% of the mass at 5778 K, ~4.6 billion years old");
+        expect(planet(-1).semiMajorAU==planet(0).semiMajorAU
+               &&planet(99).semiMajorAU==planet(PlanetCount-1).semiMajorAU
+               &&dwarfPlanet(99).semiMajorAU==dwarfPlanet(DwarfPlanetCount-1).semiMajorAU,
+               "planet and dwarf-planet lookups clamp out-of-range indices");
+        expect(absolute(keplerPeriodYears(planet(7).semiMajorAU)-164.8)<3
+               &&keplerPeriodYears(0)==0,
+               "Kepler predicts Neptune's ~165-year orbit");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way and Solar System catalogues\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -1537,6 +1723,7 @@ int start(int argc,char** argv){
     if(cmd=="--guide"){std::cout<<language;return 0;}
     if(cmd=="--test")return selfTest();
     if(cmd=="--milky-way"&&argc==2){showMilkyWay();return 0;}
+    if(cmd=="--solar-system"&&argc==2){showSolarSystem();return 0;}
     if(cmd=="--sector"){
         if(argc==2){showSector(42,0,0);return 0;}
         if(argc==5){
