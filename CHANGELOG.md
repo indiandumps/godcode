@@ -2,6 +2,29 @@
 
 All notable changes to GODCODE. One real, tested improvement ships per day.
 
+## 2026-12-27 — Researched piece 2: the Solar System catalogue
+
+- Engine: sourced Solar System data in `src/Godcode.cpp` — the Sun
+  (1,392,000 km across, 5,778 K, 99.86% of the system's mass, ~4.6 billion
+  years old) and the eight planets in real order with NASA NSSDCA fact-sheet
+  semi-major axes, orbital periods, diameters, sidereal spins (Venus and
+  Uranus retrograde), axial tilts, rings and moon counts (Mercury/Venus 0,
+  Earth 1, Mars 2, Jupiter 95, Saturn 274, Uranus 28, Neptune 16), plus
+  named major moons for every planet that has them.
+- Asteroid belt (~2.2–3.2 AU), Kuiper belt (~30–50 AU) and the five
+  IAU-recognised dwarf planets (Ceres, Pluto, Haumea, Makemake, Eris) with
+  distances, years, sizes and moons.
+- `keplerPeriodYears(a)` helper: Kepler's third law, T² ∝ a³, checked
+  against every planet's real period in the test suite.
+- CLI: `./godcode --solar-system` prints the catalogue.
+- Docs: `docs/SOLAR_SYSTEM.md` with sources and honest uncertainties
+  (growing moon counts, approximate dwarf-planet sizes, unrecognised
+  candidates).
+- Tests: 12 new checks (planet order, Kepler within 2%, Earth/AU anchor,
+  size order, retrograde spins, moon-count order, giant-planet rings,
+  dwarf planets and belts placement, Sun values, lookup clamping). Suite
+  now passes 112 checks. Android asset copy of the engine synced.
+
 ## 2026-12-26 — Researched piece 1: the Milky Way catalogue
 
 - Engine: sourced Milky Way data in `src/Godcode.cpp` — barred-spiral

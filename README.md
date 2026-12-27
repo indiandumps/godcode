@@ -98,6 +98,19 @@ and pitch angles. Uncertainties are stated, not hidden. Try it:
 
 Sources and honest uncertainties: [docs/MILKY_WAY.md](docs/MILKY_WAY.md).
 
+**Researched piece 2 (2026-12-27) — the Solar System catalogue.** The Sun
+(99.86% of the system's mass, 5,778 K), the eight planets in real order with
+NASA fact-sheet distances, years, diameters, spins, tilts, rings and moon
+counts (Saturn leads with 274), named major moons, the asteroid and Kuiper
+belts, and the five IAU dwarf planets from Ceres to Eris. Every planet is
+checked against Kepler's third law (T² ∝ a³) in the test suite. Try it:
+
+```sh
+./godcode --solar-system
+```
+
+Sources and honest uncertainties: [docs/SOLAR_SYSTEM.md](docs/SOLAR_SYSTEM.md).
+
 EU-1 remains the deterministic foundation for generated sectors. Researched
 objects are added slowly on top of it rather than replaced by random content.
 
@@ -115,8 +128,8 @@ GODCODE engine:
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  100 checks across compiler, VM, time, renderer, endless sectors
-# and the Milky Way catalogue
+# PASS  112 checks across compiler, VM, time, renderer, endless sectors
+# and the researched Milky Way and Solar System catalogues
 ```
 
 Asterion engine, C API, game example, viewer rebuild and native/JavaScript
