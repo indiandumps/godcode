@@ -111,6 +111,23 @@ checked against Kepler's third law (T² ∝ a³) in the test suite. Try it:
 
 Sources and honest uncertainties: [docs/SOLAR_SYSTEM.md](docs/SOLAR_SYSTEM.md).
 
+**Researched piece 3 (2026-12-28) — the nearest stars and their
+exoplanets.** Every known system out to Ross 128 (11.0 ly) in real
+distance order — Proxima Centauri (4.25 ly), Sun-like Alpha Centauri A,
+Barnard's Star with its four sub-Earth planets, the Luhman 16 and
+WISE 0855-0714 brown dwarfs and the Sirius B white dwarf honestly flagged
+as not main-sequence stars, mostly dim red dwarfs — plus 12 known
+exoplanets with minimum masses and habitable-zone flags (Proxima b,
+Ross 128 b and TRAPPIST-1 e in the zone; Proxima c flagged disputed,
+never counted). Every exoplanet year is checked against Kepler's third
+law around its own star (T² ∝ a³ / M_star). Try it:
+
+```sh
+./godcode --nearest-stars
+```
+
+Sources and honest uncertainties: [docs/NEAREST_STARS.md](docs/NEAREST_STARS.md).
+
 EU-1 remains the deterministic foundation for generated sectors. Researched
 objects are added slowly on top of it rather than replaced by random content.
 
@@ -128,8 +145,8 @@ GODCODE engine:
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  112 checks across compiler, VM, time, renderer, endless sectors
-# and the researched Milky Way and Solar System catalogues
+# PASS  124 checks across compiler, VM, time, renderer, endless sectors
+# and the researched Milky Way, Solar System and nearest-stars catalogues
 ```
 
 Asterion engine, C API, game example, viewer rebuild and native/JavaScript
