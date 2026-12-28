@@ -11,6 +11,7 @@
     ./godcode --sector 42 7 -3   (one Endless Universe sector; deterministic)
     ./godcode --milky-way        (researched Milky Way structure catalogue)
     ./godcode --solar-system     (researched Solar System catalogue)
+    ./godcode --nearest-stars    (nearest stars + known exoplanets catalogue)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -343,6 +344,138 @@ inline const DwarfPlanet& dwarfPlanet(int i){
 // The two belts, in AU from the Sun (approximate inner/outer edges).
 constexpr double AsteroidBeltInnerAU=2.2, AsteroidBeltOuterAU=3.2; // Mars..Jupiter
 constexpr double KuiperBeltInnerAU=30.0,  KuiperBeltOuterAU=50.0;  // beyond Neptune
+
+// ---------------------------------------------------------------------------
+// Researched universe, piece 3: the nearest stars and their exoplanets
+// (2026-12-28).
+//
+// Every known stellar system out to Ross 128 (11.0 ly), in real distance
+// order, plus the best-known confirmed exoplanets around them and one
+// famous further system (TRAPPIST-1). Sources and uncertainties:
+// docs/NEAREST_STARS.md. In short:
+//   * Distances are parallax distances (Gaia / RECONS-style compilations),
+//     rounded to the precision shown; stars move, so these are present-day
+//     values. Temperatures and masses are approximate catalogue values.
+//   * Two of the nearest "systems" are not stars at all: Luhman 16 and
+//     WISE 0855-0714 are brown dwarfs, too light to fuse hydrogen. Sirius B
+//     is a white dwarf, the dense remnant of a dead star. They are flagged
+//     mainSequence=false instead of being quietly called stars.
+//   * Most neighbours are dim red dwarfs (spectral type M). The Sun-like
+//     exception is Alpha Centauri A (G2V, like the Sun).
+//   * Exoplanet masses from radial velocity are minimum masses (m sin i):
+//     the true mass is that value or larger. "Habitable zone" means only
+//     that starlight there could allow liquid water with a suitable
+//     atmosphere; it does not mean habitable, and no atmosphere has been
+//     measured for Proxima b or Ross 128 b. Proxima c is disputed and is
+//     flagged confirmed=false, never counted as a known planet.
+//   * Exoplanet years obey Kepler's third law around their own star,
+//     T^2 proportional to a^3 / M_star; the test suite checks every entry.
+inline double lightYearsToParsecs(double ly){return ly/(LightYearsPerKiloparsec/1000);}
+// Kepler's third law around any star: period in years from semi-major axis
+// in AU and host mass in Suns. Around the Sun it reduces to keplerPeriodYears.
+inline double keplerPeriodYearsAround(double semiMajorAU,double hostMassSolar){
+    return (semiMajorAU<=0||hostMassSolar<=0)?0
+        :__builtin_sqrt(semiMajorAU*semiMajorAU*semiMajorAU/hostMassSolar);
+}
+// Cruise time to a star at a fraction of light speed, in years (no
+// acceleration, no relativity corrections: an honest lower bound).
+inline double yearsAtLightFraction(double distanceLy,double fractionOfC){
+    return fractionOfC<=0?0:distanceLy/fractionOfC;
+}
+
+struct NearbyStar {
+    const char* name;
+    const char* spectral;     // spectral type, e.g. M5.5V, G2V, DA (white dwarf)
+    const char* kind;         // red dwarf / Sun-like / brown dwarf / ...
+    double distanceLy;        // present-day parallax distance
+    double massSolar;         // primary component, approximate
+    double temperatureK;      // surface temperature, approximate
+    int confirmedPlanets;     // known confirmed planets, late 2026
+    bool mainSequence;        // false: brown dwarf or white dwarf
+    const char* note;
+};
+constexpr int NearbyStarCount=16;
+inline const NearbyStar& nearbyStar(int i){
+    static const NearbyStar stars[NearbyStarCount]={
+        {"Proxima Centauri","M5.5V","red dwarf",4.2465,0.122,3042,2,true,
+         "nearest star to the Sun; Alpha Centauri C, a flare star"},
+        {"Alpha Centauri A","G2V","Sun-like star",4.344,1.10,5790,0,true,
+         "near-twin of the Sun; no confirmed planet yet"},
+        {"Alpha Centauri B","K1V","orange dwarf",4.344,0.907,5260,0,true,
+         "orbits A every ~80 years; no confirmed planet yet"},
+        {"Barnard's Star","M4V","red dwarf",5.963,0.162,3134,4,true,
+         "fastest-moving star across our sky; four sub-Earth planets"},
+        {"Luhman 16 A/B","L7.5+T0.5","brown-dwarf pair",6.503,0.032,1310,0,false,
+         "two brown dwarfs, too light to fuse hydrogen: not true stars"},
+        {"WISE 0855-0714","Y4","brown dwarf",7.43,0.006,250,0,false,
+         "coldest known neighbour, near room temperature"},
+        {"Wolf 359","M6V","red dwarf",7.856,0.11,2800,0,true,
+         "dim flare star; planet candidates only, none confirmed"},
+        {"Lalande 21185","M2V","red dwarf",8.31,0.39,3547,2,true,
+         "brightest red dwarf in northern skies; super-Earth + Neptune-like"},
+        {"Sirius A","A1V","white main-sequence star",8.60,2.06,9940,0,true,
+         "brightest star in Earth's night sky"},
+        {"Sirius B","DA","white dwarf",8.60,1.02,25200,0,false,
+         "Earth-sized remnant of a dead star, as heavy as the Sun"},
+        {"Luyten 726-8 (UV Ceti)","M5.5V+M6V","red-dwarf pair",8.73,0.10,2670,0,true,
+         "famous flare-star pair"},
+        {"Ross 154","M3.5V","red dwarf",9.69,0.17,3340,0,true,
+         "young, active flare star"},
+        {"Ross 248","M5.5V","red dwarf",10.31,0.14,2950,0,true,
+         "will be the nearest star in ~33,000 years as it drifts closer"},
+        {"Epsilon Eridani","K2V","orange dwarf",10.48,0.82,5084,1,true,
+         "young Sun-like system with a Jupiter analogue and debris discs"},
+        {"Lacaille 9352","M1.5V","red dwarf",10.72,0.48,3688,2,true,
+         "two confirmed super-Earths (GJ 887 b and c)"},
+        {"Ross 128","M4V","red dwarf",11.01,0.168,3192,1,true,
+         "quiet red dwarf with a temperate Earth-mass planet"},
+    };
+    return stars[i<0?0:(i>=NearbyStarCount?NearbyStarCount-1:i)];
+}
+constexpr int ProximaIndex=0;
+
+struct Exoplanet {
+    const char* name;
+    const char* host;
+    double hostDistanceLy;    // distance of the host system from the Sun
+    double hostMassSolar;
+    double semiMajorAU;       // mean distance from its star
+    double orbitalPeriodDays; // one year on this planet, in Earth days
+    double massEarth;         // minimum mass (m sin i) unless noted
+    bool habitableZone;       // starlight could allow liquid water; not "habitable"
+    bool confirmed;           // false: disputed candidate, not a known planet
+    const char* note;
+};
+constexpr int ExoplanetCount=12;
+inline const Exoplanet& exoplanet(int i){
+    static const Exoplanet planets[ExoplanetCount]={
+        {"Proxima Centauri d","Proxima Centauri",4.2465,0.122,0.02881,5.123,0.260,false,true,
+         "sub-Earth, the lightest planet of the nearest star"},
+        {"Proxima Centauri b","Proxima Centauri",4.2465,0.122,0.04848,11.185,1.055,true,true,
+         "nearest exoplanet; temperate zone, atmosphere unknown, flares a risk"},
+        {"Proxima Centauri c","Proxima Centauri",4.2465,0.122,1.489,1928,7.0,false,false,
+         "DISPUTED candidate: signal may be stellar activity, not a planet"},
+        {"Barnard's Star d","Barnard's Star",5.963,0.162,0.0188,2.340,0.263,false,true,
+         "innermost of four sub-Earths, all too hot for liquid water"},
+        {"Barnard's Star b","Barnard's Star",5.963,0.162,0.0229,3.154,0.299,false,true,
+         "first of the four found (ESPRESSO, 2024)"},
+        {"Barnard's Star c","Barnard's Star",5.963,0.162,0.0274,4.124,0.335,false,true,
+         "heaviest of the Barnard four, still a third of Earth"},
+        {"Barnard's Star e","Barnard's Star",5.963,0.162,0.0381,6.739,0.193,false,true,
+         "among the lightest planets ever found by radial velocity"},
+        {"Lalande 21185 b","Lalande 21185",8.31,0.39,0.07879,12.946,2.69,false,true,
+         "super-Earth closer to its star than the habitable zone"},
+        {"Lalande 21185 c","Lalande 21185",8.31,0.39,2.94,2946,13.6,false,true,
+         "Neptune-mass world on an ~8-year orbit"},
+        {"Epsilon Eridani b","Epsilon Eridani",10.48,0.82,3.52,2662,289,false,true,
+         "Jupiter analogue (true mass ~0.91 Jupiter), nearest of its kind"},
+        {"Ross 128 b","Ross 128",11.01,0.168,0.0496,9.866,1.35,true,true,
+         "temperate Earth-mass planet around a quiet star; atmosphere unknown"},
+        {"TRAPPIST-1 e","TRAPPIST-1",40.7,0.0898,0.0293,6.101,0.692,true,true,
+         "further away but famous: 1 of 7 Earth-sized planets, 3 in the zone"},
+    };
+    return planets[i<0?0:(i>=ExoplanetCount?ExoplanetCount-1:i)];
+}
 
 struct Vec {
     float x,y,z;
@@ -1395,6 +1528,7 @@ void help(){
   --sector [seed x y]              Show one Endless Universe sector (deterministic)
   --milky-way                      Show the researched Milky Way catalogue
   --solar-system                   Show the researched Solar System catalogue
+  --nearest-stars                  Show the nearest stars + known exoplanets
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
@@ -1484,6 +1618,38 @@ void showSolarSystem(){
                  <<(d.knownMoons==1?" moon":" moons")<<" — "<<d.note<<"\n";
     }
     std::cout<<"  Moon counts grow as surveys confirm more; see docs/SOLAR_SYSTEM.md.\n";
+}
+
+void showNearestStars(){
+    std::cout<<"Nearest stars — researched catalogue (present-day distances)\n"
+             <<"  every known system out to Ross 128, in real distance order:\n";
+    for(int i=0;i<NearbyStarCount;++i){
+        const NearbyStar& s=nearbyStar(i);
+        std::cout<<"    "<<s.name<<" ("<<s.spectral<<", "<<s.kind<<"): "
+                 <<std::fixed<<std::setprecision(2)<<s.distanceLy<<" ly ("
+                 <<std::setprecision(2)<<lightYearsToParsecs(s.distanceLy)
+                 <<" pc), "<<std::setprecision(3)<<s.massSolar
+                 <<" solar masses, ~"<<std::setprecision(0)<<s.temperatureK
+                 <<" K, "<<s.confirmedPlanets
+                 <<(s.confirmedPlanets==1?" confirmed planet":" confirmed planets")
+                 <<" — "<<s.note<<"\n";
+    }
+    std::cout<<"  At a tenth of light speed, Proxima Centauri is still "
+             <<std::setprecision(1)<<yearsAtLightFraction(nearbyStar(ProximaIndex).distanceLy,0.1)
+             <<" years away. Most neighbours are dim red dwarfs;\n"
+             <<"  Luhman 16 and WISE 0855-0714 are brown dwarfs, Sirius B a white dwarf.\n"
+             <<"  known exoplanets around them (minimum masses; zone = habitable zone):\n";
+    for(int i=0;i<ExoplanetCount;++i){
+        const Exoplanet& e=exoplanet(i);
+        std::cout<<"    "<<e.name<<": "<<std::setprecision(3)<<e.semiMajorAU
+                 <<" AU from its star, year ";
+        if(e.orbitalPeriodDays<730)std::cout<<std::setprecision(2)<<e.orbitalPeriodDays<<" days";
+        else std::cout<<std::setprecision(2)<<e.orbitalPeriodDays/365.25<<" Earth years";
+        std::cout<<", at least "<<std::setprecision(2)<<e.massEarth<<" Earth masses"
+                 <<(e.habitableZone?", in the habitable zone":"")
+                 <<(e.confirmed?"":" [DISPUTED]")<<" — "<<e.note<<"\n";
+    }
+    std::cout<<"  Habitable zone does not mean habitable; see docs/NEAREST_STARS.md.\n";
 }
 
 int selfTest(){
@@ -1670,7 +1836,70 @@ int selfTest(){
                &&keplerPeriodYears(0)==0,
                "Kepler predicts Neptune's ~165-year orbit");
     }
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way and Solar System catalogues\n";
+
+    // Researched nearest-stars + exoplanets catalogue.
+    {
+        bool ordered=true; int redDwarfs=0, notMainSequence=0, knownPlanets=0;
+        for(int i=0;i<NearbyStarCount;++i){
+            const NearbyStar& s=nearbyStar(i);
+            if(i)ordered=ordered&&s.distanceLy>=nearbyStar(i-1).distanceLy;
+            if(s.spectral[0]=='M')++redDwarfs;
+            if(!s.mainSequence)++notMainSequence;
+            knownPlanets+=s.confirmedPlanets;
+        }
+        expect(NearbyStarCount==16&&ordered
+               &&nearbyStar(ProximaIndex).distanceLy>4.2
+               &&nearbyStar(ProximaIndex).distanceLy<4.3
+               &&nearbyStar(NearbyStarCount-1).distanceLy<11.1,
+               "16 nearest systems in distance order, Proxima first at 4.25 ly");
+        expect(redDwarfs>=8&&notMainSequence==3,
+               "most neighbours are red dwarfs; 2 brown dwarfs + 1 white dwarf flagged");
+        expect(absolute(nearbyStar(1).massSolar-1.10)<0.05
+               &&absolute(nearbyStar(1).temperatureK-SunSurfaceKelvin)<300
+               &&nearbyStar(9).temperatureK>20000&&nearbyStar(9).massSolar>0.9,
+               "Alpha Centauri A is Sun-like; Sirius B is a hot, Sun-heavy white dwarf");
+        expect(knownPlanets>=12&&nearbyStar(3).confirmedPlanets==4
+               &&nearbyStar(ProximaIndex).confirmedPlanets==2,
+               "Barnard's Star has 4 confirmed planets, Proxima 2 (c disputed)");
+        expect(absolute(lightYearsToParsecs(3.261563777)-1)<1e-9
+               &&absolute(yearsAtLightFraction(4.2465,0.1)-42.465)<1e-9
+               &&yearsAtLightFraction(4.2465,0)==0,
+               "parsec conversion and 0.1c cruise time to Proxima (~42 years)");
+        bool kepler=true, hostOrdered=true; int zone=0, disputed=0;
+        for(int i=0;i<ExoplanetCount;++i){
+            const Exoplanet& e=exoplanet(i);
+            double ratio=(e.orbitalPeriodDays/365.25)
+                        /keplerPeriodYearsAround(e.semiMajorAU,e.hostMassSolar);
+            kepler=kepler&&ratio>0.97&&ratio<1.03;
+            if(i)hostOrdered=hostOrdered&&e.hostDistanceLy>=exoplanet(i-1).hostDistanceLy;
+            if(e.habitableZone)++zone;
+            if(!e.confirmed)++disputed;
+        }
+        expect(ExoplanetCount==12&&kepler,
+               "every exoplanet year obeys Kepler T^2 ~ a^3/M_star within 3%");
+        expect(hostOrdered&&exoplanet(0).hostDistanceLy==nearbyStar(ProximaIndex).distanceLy,
+               "exoplanets ordered by host distance, nearest around Proxima");
+        expect(zone==3&&exoplanet(1).habitableZone&&exoplanet(10).habitableZone
+               &&exoplanet(11).habitableZone,
+               "three habitable-zone worlds: Proxima b, Ross 128 b, TRAPPIST-1 e");
+        expect(disputed==1&&!exoplanet(2).confirmed,
+               "exactly one disputed candidate: Proxima c, never counted as known");
+        bool barnard=true;
+        for(int i=3;i<=6;++i)
+            barnard=barnard&&exoplanet(i).massEarth<1
+                   &&exoplanet(i).orbitalPeriodDays<7&&!exoplanet(i).habitableZone;
+        expect(barnard,"Barnard's four are sub-Earth, under a week, none in the zone");
+        expect(exoplanet(9).massEarth>250&&exoplanet(1).massEarth>1
+               &&exoplanet(1).massEarth<1.2&&exoplanet(0).massEarth<0.3,
+               "Epsilon Eridani b is Jupiter-mass; Proxima b ~Earth, d sub-Earth");
+        expect(nearbyStar(-1).distanceLy==nearbyStar(0).distanceLy
+               &&nearbyStar(99).distanceLy==nearbyStar(NearbyStarCount-1).distanceLy
+               &&exoplanet(99).semiMajorAU==exoplanet(ExoplanetCount-1).semiMajorAU
+               &&keplerPeriodYearsAround(1,1)==keplerPeriodYears(1)
+               &&keplerPeriodYearsAround(1,0)==0,
+               "nearest-star lookups clamp; Kepler-around reduces to the Sun case");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System and nearest-stars catalogues\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -1724,6 +1953,7 @@ int start(int argc,char** argv){
     if(cmd=="--test")return selfTest();
     if(cmd=="--milky-way"&&argc==2){showMilkyWay();return 0;}
     if(cmd=="--solar-system"&&argc==2){showSolarSystem();return 0;}
+    if((cmd=="--nearest-stars"||cmd=="--nearby-stars")&&argc==2){showNearestStars();return 0;}
     if(cmd=="--sector"){
         if(argc==2){showSector(42,0,0);return 0;}
         if(argc==5){
