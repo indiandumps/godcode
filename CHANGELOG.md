@@ -2,6 +2,35 @@
 
 All notable changes to GODCODE. One real, tested improvement ships per day.
 
+## 2026-12-28 — Researched piece 3: nearest stars and known exoplanets
+
+- Engine: sourced nearest-stars catalogue in `src/Godcode.cpp` — all 16
+  known systems out to Ross 128 (11.01 ly) in real distance order
+  (Proxima Centauri 4.2465 ly, Alpha Centauri A/B, Barnard's Star,
+  Luhman 16, WISE 0855-0714, Wolf 359, Lalande 21185, Sirius A/B,
+  Luyten 726-8, Ross 154, Ross 248, Epsilon Eridani, Lacaille 9352,
+  Ross 128) with spectral types, approximate masses/temperatures and
+  confirmed-planet counts. Brown dwarfs and the Sirius B white dwarf are
+  flagged not main-sequence; most neighbours are dim red dwarfs.
+- 12 known exoplanets with host distance/mass, semi-major axes, years,
+  minimum masses and habitable-zone flags: Proxima d/b (b in the zone),
+  Barnard's four sub-Earths (2024–2025, none in the zone), Lalande 21185
+  b/c, the Jupiter analogue Epsilon Eridani b, Ross 128 b (in the zone)
+  and TRAPPIST-1 e as the famous further case. Proxima c is included
+  flagged DISPUTED and never counted as a known planet.
+- Helpers: `keplerPeriodYearsAround(a, M_star)` (Kepler's third law
+  around any star), `lightYearsToParsecs()` and
+  `yearsAtLightFraction()` (Proxima is ~42 years away even at 0.1c).
+- CLI: `./godcode --nearest-stars` prints both catalogues.
+- Docs: `docs/NEAREST_STARS.md` with sources and honest uncertainties
+  (habitable zone ≠ habitable, minimum masses, disputed candidates).
+- Tests: 12 new checks (distance order, red-dwarf majority, non-main-
+  sequence flags, Sun-like Alpha Centauri A, planet counts, parsec/0.1c
+  helpers, Kepler T² ∝ a³/M_star within 3% for every exoplanet, three
+  habitable-zone worlds, exactly one disputed candidate, Barnard four,
+  mass order, lookup clamping). Suite now passes 124 checks. Android
+  asset copy of the engine synced.
+
 ## 2026-12-27 — Researched piece 2: the Solar System catalogue
 
 - Engine: sourced Solar System data in `src/Godcode.cpp` — the Sun
