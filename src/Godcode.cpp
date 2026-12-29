@@ -12,6 +12,7 @@
     ./godcode --milky-way        (researched Milky Way structure catalogue)
     ./godcode --solar-system     (researched Solar System catalogue)
     ./godcode --nearest-stars    (nearest stars + known exoplanets catalogue)
+    ./godcode --nebulae          (famous nebulae + clusters catalogue)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -476,6 +477,92 @@ inline const Exoplanet& exoplanet(int i){
     };
     return planets[i<0?0:(i>=ExoplanetCount?ExoplanetCount-1:i)];
 }
+
+
+// ---------------------------------------------------------------------------
+// Researched universe, piece 4: famous nebulae and star clusters of the
+// Milky Way (2026-12-29).
+//
+// Fourteen named objects in real distance order, from the Pleiades
+// (444 ly) to the Great Hercules Cluster (24,200 ly), covering every
+// nebula kind: emission (star-forming), planetary (dying Sun-like star;
+// nothing to do with planets), supernova remnant, dark, reflection, plus
+// open and globular clusters. Sources and uncertainties: docs/NEBULAE.md.
+// In short:
+//   * Nebula distances are much harder than star parallaxes: most come
+//     from the stars embedded in or near the gas, and good sources often
+//     disagree by 10-20% (Orion 1,267-1,500 ly, Carina 7,500-8,500 ly,
+//     Ring 2,000-2,600 ly). Values here are the commonly adopted middle,
+//     rounded; docs/NEBULAE.md gives the ranges.
+//   * "Diameter" is the approximate visible extent, longest dimension.
+//     Nebulae fade out gradually, so where the edge is drawn changes the
+//     number (the Helix main ring is ~3 ly, its faint halo far larger).
+//   * Globular-cluster distances follow Baumgardt & Vasiliev (2021).
+//     Omega Centauri may not be a true globular cluster at all: it is
+//     likely the stripped core of a captured dwarf galaxy.
+//   * The Pillars of Creation are one small part of the Eagle Nebula:
+//     each pillar is ~4-5 ly tall inside a ~56 ly cloud. The Tarantula
+//     Nebula is deliberately absent: it sits in the Large Magellanic
+//     Cloud, a neighbouring galaxy, not the Milky Way.
+// Apparent size on our sky from physical size and distance, in arcminutes
+// (the full Moon is ~31 arcminutes across). Exact: 2*atan((d/2)/distance).
+inline double angularDiameterArcmin(double diameterLy,double distanceLy){
+    return (diameterLy<=0||distanceLy<=0)?0
+        :2*gc_atan2(diameterLy/2,distanceLy)*(180/pi)*60;
+}
+constexpr double FullMoonArcmin=31;
+inline double fullMoonsAcross(double diameterLy,double distanceLy){
+    return angularDiameterArcmin(diameterLy,distanceLy)/FullMoonArcmin;
+}
+
+enum NebulaKind {EmissionNebula,PlanetaryNebula,SupernovaRemnant,
+                 DarkNebula,OpenCluster,GlobularCluster};
+struct Nebula {
+    const char* name;
+    const char* catalogue;    // Messier / NGC designation
+    NebulaKind kind;
+    const char* constellation;
+    double distanceLy;        // adopted distance, approximate (see docs)
+    double diameterLy;        // visible extent, longest dimension, approx.
+    bool nakedEye;            // visible without a telescope from a dark site
+    const char* note;
+};
+constexpr int NebulaCount=14;
+inline const Nebula& nebula(int i){
+    static const Nebula objects[NebulaCount]={
+        {"Pleiades","M45",OpenCluster,"Taurus",444,17,true,
+         "Seven Sisters: young blue stars lighting dust they are passing through"},
+        {"Helix Nebula","NGC 7293",PlanetaryNebula,"Aquarius",655,3,false,
+         "one of the nearest planetary nebulae; a dying Sun-like star's shell"},
+        {"Orion Nebula","M42",EmissionNebula,"Orion",1344,24,true,
+         "nearest region of massive star formation; Trapezium cluster inside"},
+        {"Horsehead Nebula","Barnard 33",DarkNebula,"Orion",1400,3.5,false,
+         "dark dust silhouette against glowing gas; ~3.5 ly tall"},
+        {"Ring Nebula","M57",PlanetaryNebula,"Lyra",2300,1.3,false,
+         "textbook planetary nebula; central white dwarf still glowing"},
+        {"Veil Nebula","NGC 6960/6992",SupernovaRemnant,"Cygnus",2400,130,false,
+         "Cygnus Loop: debris of a star that exploded ~10,000-20,000 years ago"},
+        {"Lagoon Nebula","M8",EmissionNebula,"Sagittarius",4100,110,true,
+         "giant star-forming cloud toward the galactic centre, 110 x 50 ly"},
+        {"Rosette Nebula","NGC 2237",EmissionNebula,"Monoceros",5200,130,false,
+         "rose-shaped ring; central cluster NGC 2244 blew the hollow out"},
+        {"Eagle Nebula","M16",EmissionNebula,"Serpens",5700,56,false,
+         "home of the Pillars of Creation, each pillar ~4-5 ly tall"},
+        {"Crab Nebula","M1",SupernovaRemnant,"Taurus",6500,11,false,
+         "remnant of the supernova seen in 1054; pulsar at its centre"},
+        {"Carina Nebula","NGC 3372",EmissionNebula,"Carina",8500,300,true,
+         "among the largest star-forming clouds known; holds Eta Carinae"},
+        {"47 Tucanae","NGC 104",GlobularCluster,"Tucana",14700,120,true,
+         "second-brightest globular cluster; millions of ancient stars"},
+        {"Omega Centauri","NGC 5139",GlobularCluster,"Centaurus",17700,172,true,
+         "largest globular cluster, ~10 million stars; likely a stripped dwarf-galaxy core"},
+        {"Great Hercules Cluster","M13",GlobularCluster,"Hercules",24200,168,true,
+         "finest northern globular cluster, hundreds of thousands of stars"},
+    };
+    return objects[i<0?0:(i>=NebulaCount?NebulaCount-1:i)];
+}
+constexpr int PleiadesIndex=0, OrionIndex=2, EagleIndex=8, CrabIndex=9,
+              CarinaIndex=10, OmegaCentauriIndex=12;
 
 struct Vec {
     float x,y,z;
@@ -1529,6 +1616,7 @@ void help(){
   --milky-way                      Show the researched Milky Way catalogue
   --solar-system                   Show the researched Solar System catalogue
   --nearest-stars                  Show the nearest stars + known exoplanets
+  --nebulae                        Show famous nebulae + clusters of the Milky Way
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
@@ -1650,6 +1738,31 @@ void showNearestStars(){
                  <<(e.confirmed?"":" [DISPUTED]")<<" — "<<e.note<<"\n";
     }
     std::cout<<"  Habitable zone does not mean habitable; see docs/NEAREST_STARS.md.\n";
+}
+
+
+void showNebulae(){
+    const char* kinds[]={"emission nebula (star-forming)","planetary nebula",
+        "supernova remnant","dark nebula","open cluster","globular cluster"};
+    std::cout<<"Famous nebulae and clusters — researched catalogue\n"
+             <<"  fourteen named Milky Way objects in real distance order\n"
+             <<"  (distances and sizes approximate; see docs/NEBULAE.md):\n";
+    for(int i=0;i<NebulaCount;++i){
+        const Nebula& n=nebula(i);
+        std::cout<<"    "<<n.name<<" ("<<n.catalogue<<", "<<kinds[n.kind]
+                 <<", "<<n.constellation<<"): ~"<<std::fixed
+                 <<std::setprecision(0)<<n.distanceLy<<" ly away, ~"
+                 <<std::setprecision(n.diameterLy<10?1:0)<<n.diameterLy
+                 <<" ly across, appears "
+                 <<std::setprecision(1)<<angularDiameterArcmin(n.diameterLy,n.distanceLy)
+                 <<" arcmin wide ("<<std::setprecision(2)
+                 <<fullMoonsAcross(n.diameterLy,n.distanceLy)
+                 <<" full Moons)"<<(n.nakedEye?", naked-eye":"")
+                 <<" — "<<n.note<<"\n";
+    }
+    std::cout<<"  Planetary nebulae have nothing to do with planets; the Pillars\n"
+             <<"  of Creation are one small part of the Eagle Nebula. The Tarantula\n"
+             <<"  Nebula is not here: it belongs to the Large Magellanic Cloud.\n";
 }
 
 int selfTest(){
@@ -1899,7 +2012,61 @@ int selfTest(){
                &&keplerPeriodYearsAround(1,0)==0,
                "nearest-star lookups clamp; Kepler-around reduces to the Sun case");
     }
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System and nearest-stars catalogues\n";
+
+    // Researched famous-nebulae + clusters catalogue.
+    {
+        bool ordered=true; int emission=0,planetary=0,remnants=0,globular=0,
+            naked=0; double widestMoons=0; int widest=-1;
+        for(int i=0;i<NebulaCount;++i){
+            const Nebula& n=nebula(i);
+            if(i)ordered=ordered&&n.distanceLy>nebula(i-1).distanceLy;
+            if(n.kind==EmissionNebula)++emission;
+            if(n.kind==PlanetaryNebula)++planetary;
+            if(n.kind==SupernovaRemnant)++remnants;
+            if(n.kind==GlobularCluster)++globular;
+            if(n.nakedEye)++naked;
+            double moons=fullMoonsAcross(n.diameterLy,n.distanceLy);
+            if(moons>widestMoons){widestMoons=moons;widest=i;}
+        }
+        expect(NebulaCount==14&&ordered
+               &&nebula(PleiadesIndex).distanceLy==444
+               &&nebula(NebulaCount-1).distanceLy>20000,
+               "14 nebulae/clusters in distance order, Pleiades first at 444 ly");
+        expect(emission==5&&planetary==2&&remnants==2&&globular==3,
+               "5 emission, 2 planetary, 2 supernova remnants, 3 globular clusters");
+        expect(nebula(OrionIndex).diameterLy==24&&nebula(OrionIndex).nakedEye
+               &&nebula(EagleIndex).diameterLy>50,
+               "Orion is 24 ly and naked-eye; Eagle cloud dwarfs its Pillars");
+        expect(nebula(CarinaIndex).diameterLy==300
+               &&nebula(CarinaIndex).diameterLy>10*nebula(OrionIndex).diameterLy,
+               "Carina at ~300 ly is more than ten Orion Nebulae across");
+        expect(nebula(OmegaCentauriIndex).kind==GlobularCluster
+               &&nebula(OmegaCentauriIndex).diameterLy>nebula(11).diameterLy
+               &&nebula(OmegaCentauriIndex).diameterLy>nebula(13).diameterLy,
+               "Omega Centauri is the largest globular cluster in the catalogue");
+        expect(absolute(angularDiameterArcmin(24,1344)-61)<3
+               &&absolute(angularDiameterArcmin(110,4100)-92)<4,
+               "apparent sizes match the sky: Orion ~61, Lagoon ~92 arcminutes");
+        expect(widest==5&&widestMoons>5&&widestMoons<7,
+               "the Veil spans ~6 full Moons, widest apparent object here");
+        expect(angularDiameterArcmin(130,2400)>3*angularDiameterArcmin(24,1344)
+               &&angularDiameterArcmin(1.3,2300)<3,
+               "Veil looks 3x wider than Orion; the Ring is a tiny 2 arcminutes");
+        expect(fullMoonsAcross(17,444)>4&&fullMoonsAcross(17,444)<4.5,
+               "Pleiades span about four full Moons in our sky");
+        expect(nebula(CrabIndex).kind==SupernovaRemnant
+               &&nebula(CrabIndex).distanceLy==6500
+               &&nebula(3).kind==DarkNebula,
+               "Crab is the 1054 supernova remnant; Horsehead is dark, not glowing");
+        expect(naked>=6&&!nebula(4).nakedEye&&!nebula(3).nakedEye,
+               "at least six are naked-eye; Ring and Horsehead need a telescope");
+        expect(nebula(-1).distanceLy==nebula(0).distanceLy
+               &&nebula(99).distanceLy==nebula(NebulaCount-1).distanceLy
+               &&angularDiameterArcmin(10,0)==0&&angularDiameterArcmin(0,100)==0
+               &&fullMoonsAcross(31,3438)>0.99&&fullMoonsAcross(31,3438)<1.01,
+               "nebula lookups clamp; angular helpers guard bad input, Moon scale sane");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars and nebulae catalogues\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -1954,6 +2121,7 @@ int start(int argc,char** argv){
     if(cmd=="--milky-way"&&argc==2){showMilkyWay();return 0;}
     if(cmd=="--solar-system"&&argc==2){showSolarSystem();return 0;}
     if((cmd=="--nearest-stars"||cmd=="--nearby-stars")&&argc==2){showNearestStars();return 0;}
+    if((cmd=="--nebulae"||cmd=="--nebula")&&argc==2){showNebulae();return 0;}
     if(cmd=="--sector"){
         if(argc==2){showSector(42,0,0);return 0;}
         if(argc==5){
