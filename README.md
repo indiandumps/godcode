@@ -128,6 +128,23 @@ law around its own star (T² ∝ a³ / M_star). Try it:
 
 Sources and honest uncertainties: [docs/NEAREST_STARS.md](docs/NEAREST_STARS.md).
 
+**Researched piece 4 (2026-12-29) — famous nebulae and clusters.**
+Fourteen named Milky Way objects in real distance order — the Pleiades
+(444 ly), Helix, Orion, Horsehead, Ring, Veil, Lagoon, Rosette, Eagle
+(with the Pillars of Creation inside), Crab (the 1054 supernova),
+Carina (~300 ly across), 47 Tucanae, Omega Centauri (~10 million stars,
+likely a stripped dwarf-galaxy core) and the Great Hercules Cluster
+(24,200 ly) — covering emission, planetary, supernova-remnant and dark
+nebulae plus open and globular clusters, with naked-eye flags and
+apparent sizes in full Moons (the Veil spans ~6). Uncertain distances
+are stated as ranges, not hidden. Try it:
+
+```sh
+./godcode --nebulae
+```
+
+Sources and honest uncertainties: [docs/NEBULAE.md](docs/NEBULAE.md).
+
 EU-1 remains the deterministic foundation for generated sectors. Researched
 objects are added slowly on top of it rather than replaced by random content.
 
@@ -145,8 +162,8 @@ GODCODE engine:
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  124 checks across compiler, VM, time, renderer, endless sectors
-# and the researched Milky Way, Solar System and nearest-stars catalogues
+# PASS  136 checks across compiler, VM, time, renderer, endless sectors
+# and the researched Milky Way, Solar System, nearest-stars and nebulae catalogues
 ```
 
 Asterion engine, C API, game example, viewer rebuild and native/JavaScript

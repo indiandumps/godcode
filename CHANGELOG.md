@@ -2,6 +2,31 @@
 
 All notable changes to GODCODE. One real, tested improvement ships per day.
 
+## 2026-12-29 — Researched piece 4: famous nebulae and clusters
+
+- Engine: sourced nebulae/clusters catalogue in `src/Godcode.cpp` — 14
+  named Milky Way objects in real distance order (Pleiades 444 ly,
+  Helix, Orion, Horsehead, Ring, Veil, Lagoon, Rosette, Eagle, Crab,
+  Carina, 47 Tucanae, Omega Centauri, Great Hercules Cluster 24,200 ly)
+  with catalogue designations, kind (5 emission, 2 planetary, 2
+  supernova remnants, 1 dark, 1 open cluster, 3 globular clusters),
+  constellation, adopted distance, visible diameter and naked-eye flag.
+  Omega Centauri is flagged as likely a stripped dwarf-galaxy core; the
+  Pillars of Creation are noted as one small part of the Eagle Nebula;
+  the Tarantula Nebula is deliberately excluded (Large Magellanic
+  Cloud, not the Milky Way).
+- Helpers: `angularDiameterArcmin(d, distance)` (exact
+  2·atan((d/2)/distance)) and `fullMoonsAcross()` — apparent sizes match
+  the real sky (Orion ~61′, Lagoon ~92′, Veil ~6 full Moons, Ring ~2′).
+- CLI: `./godcode --nebulae` prints the catalogue.
+- Docs: `docs/NEBULAE.md` with kind definitions, sources and honest
+  uncertainties (nebula distances disagree by 10–20% between good
+  sources; sizes depend on where the fading edge is drawn).
+- Tests: 12 new checks (distance order, kind counts, Carina vs Orion
+  scale, Omega Centauri largest globular, apparent-size agreement,
+  Veil widest in our sky, naked-eye flags, lookup clamping). Suite now
+  passes 136 checks. Android asset copy of the engine synced.
+
 ## 2026-12-28 — Researched piece 3: nearest stars and known exoplanets
 
 - Engine: sourced nearest-stars catalogue in `src/Godcode.cpp` — all 16
