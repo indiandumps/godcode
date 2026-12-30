@@ -13,6 +13,7 @@
     ./godcode --solar-system     (researched Solar System catalogue)
     ./godcode --nearest-stars    (nearest stars + known exoplanets catalogue)
     ./godcode --nebulae          (famous nebulae + clusters catalogue)
+    ./godcode --magellanic-clouds (LMC + SMC neighbouring galaxies)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -563,6 +564,85 @@ inline const Nebula& nebula(int i){
 }
 constexpr int PleiadesIndex=0, OrionIndex=2, EagleIndex=8, CrabIndex=9,
               CarinaIndex=10, OmegaCentauriIndex=12;
+
+// ---------------------------------------------------------------------------
+// Researched universe, piece 5: the Magellanic Clouds (2026-12-30).
+//
+// Our two famous neighbouring galaxies, built one or two galaxies at a
+// time as directed: the Large Magellanic Cloud (LMC) and the Small
+// Magellanic Cloud (SMC), gas-rich dwarf satellites of the Milky Way in
+// the southern sky, both naked-eye from dark southern sites. Sources and
+// uncertainties: docs/MAGELLANIC_CLOUDS.md. In short:
+//   * Distances are among the best measured beyond the Milky Way, from
+//     eclipsing binary stars: LMC 49.59 kpc (Pietrzynski et al. 2019,
+//     ~1% precision), SMC 62.44 kpc (Graczyk et al. 2020, <2%).
+//   * Diameter is the D25 isophotal diameter (where surface brightness
+//     falls to 25 mag/arcsec^2 in blue light), the standard catalogue
+//     size. The bright body people actually see is smaller: ~14,000 ly
+//     for the LMC, ~7,000 ly for the SMC. Galaxies have no sharp edge.
+//   * Stellar masses and star counts are order-of-magnitude: most stars
+//     are faint red dwarfs no survey counts one by one. Total mass
+//     including dark matter is far larger and far less certain (the LMC
+//     halo may hold ~1.4e11 solar masses), so it is discussed in the
+//     docs, not stored as a fake-precise number here.
+//   * Both Clouds are poor in heavy elements versus the Sun (roughly
+//     half solar for the LMC, a fifth for the SMC), so their star
+//     formation resembles conditions in young galaxies long ago.
+//   * Whether they are long-term satellites or on first infall past the
+//     Milky Way is still debated; their mutual interaction is not: the
+//     Magellanic Bridge of gas joins them and the Magellanic Stream
+//     trails ~150 degrees across the sky behind them.
+// True separation of two objects from their distances and the angle
+// between them on our sky (law of cosines), in light-years.
+inline double separationLy(double distanceA,double distanceB,
+                           double angularDegrees){
+    if(distanceA<=0||distanceB<=0||angularDegrees<0||angularDegrees>180)
+        return 0;
+    double c=cosine(angularDegrees*pi/180);
+    return __builtin_sqrt(distanceA*distanceA+distanceB*distanceB
+                          -2*distanceA*distanceB*c);
+}
+
+struct NeighbourGalaxy {
+    const char* name;
+    const char* catalogue;    // NGC / ESO designation
+    const char* type;         // morphological classification
+    const char* constellation;
+    double distanceKpc;       // eclipsing-binary distance, centre
+    double diameterLy;        // D25 isophotal diameter, approximate
+    double stellarMassSolar;  // mass in stars, order of magnitude
+    double stars;             // approximate star count
+    double metallicitySolar;  // heavy-element share, Sun = 1, approximate
+    bool nakedEye;            // visible without a telescope, dark southern sky
+    const char* famousFeature;
+    const char* note;
+};
+constexpr int NeighbourGalaxyCount=2;
+inline const NeighbourGalaxy& neighbourGalaxy(int i){
+    static const NeighbourGalaxy galaxies[NeighbourGalaxyCount]={
+        {"Large Magellanic Cloud","ESO 56-115","SB(s)m Magellanic barred spiral",
+         "Dorado",49.59,32200,3.0e9,20e9,0.5,true,
+         "Tarantula Nebula (30 Doradus), the Local Group's most active star-forming region",
+         "fourth-largest Local Group galaxy; hosted Supernova 1987A, the nearest in ~400 years"},
+        {"Small Magellanic Cloud","NGC 292","dwarf irregular (disrupted barred spiral?)",
+         "Tucana",62.44,18900,4.0e8,3e9,0.2,true,
+         "NGC 346, its brightest young star cluster; Henrietta Leavitt found the Cepheid period-luminosity law here",
+         "elongated and stretched by the LMC's tides; gas bridge joins it to the LMC"},
+    };
+    return galaxies[i<0?0:(i>=NeighbourGalaxyCount?NeighbourGalaxyCount-1:i)];
+}
+constexpr int LargeMagellanicIndex=0, SmallMagellanicIndex=1;
+// Angle between the two Clouds on our sky, and their true separation
+// derived from it: about 77,700 ly (23.8 kpc), matching the literature.
+constexpr double MagellanicAngularSeparationDegrees=20.8;
+inline double neighbourGalaxyDistanceLy(int i){
+    return kiloparsecsToLightYears(neighbourGalaxy(i).distanceKpc);
+}
+inline double magellanicSeparationLy(){
+    return separationLy(neighbourGalaxyDistanceLy(LargeMagellanicIndex),
+                        neighbourGalaxyDistanceLy(SmallMagellanicIndex),
+                        MagellanicAngularSeparationDegrees);
+}
 
 struct Vec {
     float x,y,z;
@@ -1617,6 +1697,7 @@ void help(){
   --solar-system                   Show the researched Solar System catalogue
   --nearest-stars                  Show the nearest stars + known exoplanets
   --nebulae                        Show famous nebulae + clusters of the Milky Way
+  --magellanic-clouds              Show the LMC + SMC neighbouring galaxies
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
@@ -1763,6 +1844,39 @@ void showNebulae(){
     std::cout<<"  Planetary nebulae have nothing to do with planets; the Pillars\n"
              <<"  of Creation are one small part of the Eagle Nebula. The Tarantula\n"
              <<"  Nebula is not here: it belongs to the Large Magellanic Cloud.\n";
+}
+
+void showMagellanicClouds(){
+    std::cout<<"Magellanic Clouds — neighbouring galaxies, researched catalogue\n"
+             <<"  our two famous dwarf-galaxy neighbours, in real distance order\n"
+             <<"  (diameter = D25 catalogue size; see docs/MAGELLANIC_CLOUDS.md):\n";
+    for(int i=0;i<NeighbourGalaxyCount;++i){
+        const NeighbourGalaxy& g=neighbourGalaxy(i);
+        double distance=neighbourGalaxyDistanceLy(i);
+        std::cout<<"    "<<g.name<<" ("<<g.catalogue<<", "<<g.type
+                 <<", "<<g.constellation<<"): ~"<<std::fixed
+                 <<std::setprecision(0)<<distance<<" ly away ("
+                 <<std::setprecision(2)<<g.distanceKpc<<" kpc), ~"
+                 <<std::setprecision(0)<<g.diameterLy
+                 <<" ly across, appears "
+                 <<std::setprecision(1)
+                 <<angularDiameterArcmin(g.diameterLy,distance)/60
+                 <<" degrees wide ("<<std::setprecision(0)
+                 <<fullMoonsAcross(g.diameterLy,distance)
+                 <<" full Moons), ~"<<std::setprecision(1)
+                 <<g.stars/1e9<<" billion stars, heavy elements ~"
+                 <<std::setprecision(1)<<g.metallicitySolar*100
+                 <<"% of the Sun's"<<(g.nakedEye?", naked-eye (southern sky)":"")
+                 <<"\n      famous for: "<<g.famousFeature
+                 <<"\n      "<<g.note<<"\n";
+    }
+    std::cout<<"  The Clouds sit "<<std::setprecision(1)
+             <<MagellanicAngularSeparationDegrees
+             <<" degrees apart on our sky, ~"<<std::setprecision(0)
+             <<magellanicSeparationLy()
+             <<" ly apart in space, joined by the Magellanic Bridge of gas\n"
+             <<"  with the Magellanic Stream trailing behind them. Whether they\n"
+             <<"  are old satellites or on first infall is still debated.\n";
 }
 
 int selfTest(){
@@ -2066,7 +2180,60 @@ int selfTest(){
                &&fullMoonsAcross(31,3438)>0.99&&fullMoonsAcross(31,3438)<1.01,
                "nebula lookups clamp; angular helpers guard bad input, Moon scale sane");
     }
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars and nebulae catalogues\n";
+
+    // Researched Magellanic Clouds (neighbouring galaxies) catalogue.
+    {
+        const NeighbourGalaxy& lmc=neighbourGalaxy(LargeMagellanicIndex);
+        const NeighbourGalaxy& smc=neighbourGalaxy(SmallMagellanicIndex);
+        expect(NeighbourGalaxyCount==2
+               &&neighbourGalaxyDistanceLy(0)<neighbourGalaxyDistanceLy(1)
+               &&absolute(neighbourGalaxyDistanceLy(0)-161700)<500
+               &&absolute(neighbourGalaxyDistanceLy(1)-203700)<500,
+               "LMC then SMC in distance order, ~161,700 and ~203,700 ly");
+        expect(same(lmc.catalogue,"ESO 56-115")&&same(smc.catalogue,"NGC 292")
+               &&same(lmc.constellation,"Dorado")
+               &&same(smc.constellation,"Tucana"),
+               "LMC in Dorado, SMC is NGC 292 in Tucana");
+        expect(lmc.diameterLy>1.6*smc.diameterLy
+               &&lmc.diameterLy<MilkyWayDiscDiameterLy/2
+               &&lmc.diameterLy>MilkyWayDiscDiameterLy/4,
+               "LMC D25 size beats the SMC's and is about a third of the Milky Way");
+        expect(lmc.stellarMassSolar>5*smc.stellarMassSolar
+               &&lmc.stars>5*smc.stars&&smc.stars>=1e9,
+               "LMC outweighs and outnumbers the SMC several times over");
+        expect(lmc.metallicitySolar<1&&smc.metallicitySolar<lmc.metallicitySolar
+               &&absolute(smc.metallicitySolar-0.2)<0.05,
+               "both Clouds are metal-poor; the SMC is about a fifth solar");
+        expect(absolute(angularDiameterArcmin(lmc.diameterLy,
+                        neighbourGalaxyDistanceLy(0))/60-11.4)<0.5
+               &&absolute(angularDiameterArcmin(smc.diameterLy,
+                        neighbourGalaxyDistanceLy(1))/60-5.3)<0.5,
+               "apparent sizes match the sky: LMC ~11, SMC ~5 degrees wide");
+        expect(fullMoonsAcross(lmc.diameterLy,neighbourGalaxyDistanceLy(0))>20
+               &&fullMoonsAcross(smc.diameterLy,neighbourGalaxyDistanceLy(1))>9,
+               "each Cloud spans many full Moons, not a point of light");
+        expect(magellanicSeparationLy()>70000&&magellanicSeparationLy()<85000
+               &&magellanicSeparationLy()
+                   >neighbourGalaxyDistanceLy(1)-neighbourGalaxyDistanceLy(0),
+               "Clouds are ~77,700 ly apart in space, more than the distance gap");
+        expect(absolute(separationLy(100,150,0)-50)<1e-9
+               &&absolute(separationLy(100,150,180)-250)<1e-9
+               &&separationLy(0,150,20)==0&&separationLy(100,150,181)==0,
+               "separation helper: aligned cases exact, bad input guarded");
+        expect(absolute(kiloparsecsToLightYears(lmc.distanceKpc)
+                        /neighbourGalaxyDistanceLy(0)-1)<0.01
+               &&lmc.distanceKpc>49&&lmc.distanceKpc<50
+               &&smc.distanceKpc>62&&smc.distanceKpc<63,
+               "eclipsing-binary distances: LMC 49.59 kpc, SMC 62.44 kpc");
+        expect(lmc.nakedEye&&smc.nakedEye
+               &&lmc.diameterLy>0&&smc.diameterLy>0
+               &&*lmc.famousFeature&&*smc.famousFeature,
+               "both Clouds are naked-eye southern galaxies with named features");
+        expect(neighbourGalaxy(-1).distanceKpc==lmc.distanceKpc
+               &&neighbourGalaxy(99).distanceKpc==smc.distanceKpc,
+               "neighbour-galaxy lookups clamp to the catalogue ends");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars, nebulae and Magellanic Clouds catalogues\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -2122,6 +2289,8 @@ int start(int argc,char** argv){
     if(cmd=="--solar-system"&&argc==2){showSolarSystem();return 0;}
     if((cmd=="--nearest-stars"||cmd=="--nearby-stars")&&argc==2){showNearestStars();return 0;}
     if((cmd=="--nebulae"||cmd=="--nebula")&&argc==2){showNebulae();return 0;}
+    if((cmd=="--magellanic-clouds"||cmd=="--neighbour-galaxies"
+        ||cmd=="--neighbor-galaxies")&&argc==2){showMagellanicClouds();return 0;}
     if(cmd=="--sector"){
         if(argc==2){showSector(42,0,0);return 0;}
         if(argc==5){
