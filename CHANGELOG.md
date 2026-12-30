@@ -2,6 +2,34 @@
 
 All notable changes to GODCODE. One real, tested improvement ships per day.
 
+## 2026-12-30 — Researched piece 5: the Magellanic Clouds
+
+- Engine: sourced neighbouring-galaxies catalogue in `src/Godcode.cpp`
+  — the Large Magellanic Cloud (ESO 56-115, SB(s)m Magellanic barred
+  spiral, Dorado, 49.59 kpc ≈ 161,700 ly) and Small Magellanic Cloud
+  (NGC 292, dwarf irregular, Tucana, 62.44 kpc ≈ 203,700 ly), the
+  eclipsing-binary distances of Pietrzyński et al. 2019 (~1%) and
+  Graczyk et al. 2020 (<2%), with D25 catalogue diameters (32,200 /
+  18,900 ly), stellar masses, star counts (~20 / ~3 billion),
+  metallicities (~50% / ~20% solar) and naked-eye flags. Famous
+  features recorded: Tarantula Nebula + Supernova 1987A (LMC),
+  NGC 346 + Leavitt's Cepheid law (SMC).
+- Helper: `separationLy(dA, dB, angle)` (law of cosines) and
+  `magellanicSeparationLy()` — the Clouds' true ~77,700 ly separation
+  derived from their distances and 20.8° sky angle, matching the
+  literature; apparent sizes reuse `angularDiameterArcmin()` (LMC
+  ~11.4° / 22 full Moons, SMC ~5.3° / 10).
+- CLI: `./godcode --magellanic-clouds` prints the catalogue (aliases
+  `--neighbour-galaxies`, `--neighbor-galaxies`).
+- Docs: `docs/MAGELLANIC_CLOUDS.md` with the Magellanic Bridge/Stream,
+  sources and honest uncertainties (diameter definitions, dark-matter
+  total mass, first-infall debate).
+- Tests: 12 new checks (distance order/values, designations, size vs
+  Milky Way, mass/star ratios, metallicities, apparent sizes,
+  separation derivation and helper guards, kpc distances, naked-eye
+  flags, lookup clamping). Suite now passes 148 checks. Android asset
+  copy of the engine synced.
+
 ## 2026-12-29 — Researched piece 4: famous nebulae and clusters
 
 - Engine: sourced nebulae/clusters catalogue in `src/Godcode.cpp` — 14

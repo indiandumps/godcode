@@ -145,6 +145,24 @@ are stated as ranges, not hidden. Try it:
 
 Sources and honest uncertainties: [docs/NEBULAE.md](docs/NEBULAE.md).
 
+**Researched piece 5 (2026-12-30) — the Magellanic Clouds.** Our two
+famous neighbouring galaxies, added one or two at a time: the Large
+Magellanic Cloud (49.59 kpc, ~161,700 ly, in Dorado — Tarantula Nebula,
+Supernova 1987A, fourth-largest Local Group galaxy) and the Small
+Magellanic Cloud (NGC 292, 62.44 kpc, ~203,700 ly, in Tucana — where
+Henrietta Leavitt found the Cepheid period–luminosity law), with D25
+catalogue sizes, apparent sizes in full Moons (22 and 10), star counts
+and metal-poor chemistry (~50% and ~20% of the Sun's heavy elements).
+The engine derives their true ~77,700 ly separation from the two
+distances and their 20.8° angle on our sky. Try it:
+
+```sh
+./godcode --magellanic-clouds
+```
+
+Sources and honest uncertainties:
+[docs/MAGELLANIC_CLOUDS.md](docs/MAGELLANIC_CLOUDS.md).
+
 EU-1 remains the deterministic foundation for generated sectors. Researched
 objects are added slowly on top of it rather than replaced by random content.
 
@@ -162,8 +180,9 @@ GODCODE engine:
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  136 checks across compiler, VM, time, renderer, endless sectors
-# and the researched Milky Way, Solar System, nearest-stars and nebulae catalogues
+# PASS  148 checks across compiler, VM, time, renderer, endless sectors
+# and the researched Milky Way, Solar System, nearest-stars, nebulae
+# and Magellanic Clouds catalogues
 ```
 
 Asterion engine, C API, game example, viewer rebuild and native/JavaScript
