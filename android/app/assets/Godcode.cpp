@@ -14,6 +14,7 @@
     ./godcode --nearest-stars    (nearest stars + known exoplanets catalogue)
     ./godcode --nebulae          (famous nebulae + clusters catalogue)
     ./godcode --magellanic-clouds (LMC + SMC neighbouring galaxies)
+    ./godcode --andromeda        (M31, nearest large galaxy + satellites)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -642,6 +643,99 @@ inline double magellanicSeparationLy(){
     return separationLy(neighbourGalaxyDistanceLy(LargeMagellanicIndex),
                         neighbourGalaxyDistanceLy(SmallMagellanicIndex),
                         MagellanicAngularSeparationDegrees);
+}
+
+// ---------------------------------------------------------------------------
+// Researched universe, piece 6: the Andromeda Galaxy (2026-12-31).
+//
+// The nearest large galaxy to the Milky Way and the largest member of
+// the Local Group, added as the next neighbouring galaxy after the
+// Magellanic Clouds. Sources and uncertainties: docs/ANDROMEDA.md.
+// In short:
+//   * Distance ~778 kpc (~2.54 million ly): Cepheid, tip-of-the-red-
+//     giant-branch and eclipsing-binary methods agree within a few
+//     percent, so the light we see tonight left before Homo sapiens
+//     existed. It is still the most distant object most people can see
+//     with the naked eye (magnitude ~3.4, dark sky).
+//   * Size depends on the definition, as with the Clouds: the D25
+//     catalogue diameter is ~152,000 ly, while the faint extended disc
+//     is traced to ~220,000 ly. Both are stored; neither is an edge.
+//   * ~1 trillion stars (order of magnitude; faint red dwarfs are
+//     counted statistically), more than 460 known globular clusters
+//     (Mayall II the most massive, possibly a stripped galaxy core),
+//     at least 35 known satellite dwarfs, and a central black hole of
+//     roughly 100-140 million solar masses -- about 25-30x Sagittarius
+//     A*, stored here as ~120 million.
+//   * Andromeda approaches the Milky Way at ~110 km/s (it is one of
+//     the few blueshifted galaxies). At that speed alone the gap would
+//     take ~6.9 billion years to close, but gravity accelerates the
+//     fall and the sideways motion is hard to measure: the 2012 Hubble
+//     head-on-merger-in-~4-billion-years picture was revised by a 2025
+//     Hubble+Gaia study to roughly a 50% chance of merging within
+//     10 billion years. The merger is a possibility, not a certainty,
+//     and the docs say so.
+struct AndromedaGalaxy {
+    const char* name;
+    const char* catalogue;       // Messier + NGC designations
+    const char* type;            // morphological classification
+    const char* constellation;
+    double distanceKpc;          // centre, approximate
+    double d25DiameterLy;        // D25 isophotal diameter, approximate
+    double extendedDiameterLy;    // faint extended disc, approximate
+    double stars;                // approximate star count
+    double centralBlackHoleSolar;// order of magnitude
+    int globularClusters;        // known, a lower bound
+    int satelliteGalaxies;       // known dwarfs, a lower bound
+    double inclinationDegrees;   // disc tilt to our line of sight
+    double apparentMagnitude;    // integrated, approximate
+    double approachKmPerSecond;  // toward the Milky Way, approximate
+    bool nakedEye;               // dark sky, no telescope
+};
+inline const AndromedaGalaxy& andromeda(){
+    static const AndromedaGalaxy galaxy={
+        "Andromeda Galaxy","M31 / NGC 224","SA(s)b barred spiral",
+        "Andromeda",778,152000,220000,1e12,1.2e8,460,35,77,3.44,110,true};
+    return galaxy;
+}
+inline double andromedaDistanceLy(){
+    return kiloparsecsToLightYears(andromeda().distanceKpc);
+}
+// Years to close a gap at a constant speed. A teaching helper, not an
+// orbit integration: real galaxies accelerate under gravity and drift
+// sideways, which is exactly why the merger forecast is uncertain.
+inline double yearsToCloseAtSpeed(double distanceLy,double kmPerSecond){
+    if(distanceLy<=0||kmPerSecond<=0)return 0;
+    constexpr double LightSpeedKmPerSecond=299792.458;
+    return distanceLy/(kmPerSecond/LightSpeedKmPerSecond);
+}
+inline double andromedaClosingYearsAtCurrentSpeed(){
+    return yearsToCloseAtSpeed(andromedaDistanceLy(),
+                               andromeda().approachKmPerSecond);
+}
+// The four brightest known satellites, in apparent-brightness order.
+// Dozens of fainter dwarfs (Andromeda I, II, ... ) are known; these
+// four are the ones a small telescope can actually show.
+struct AndromedaSatellite {
+    const char* name;
+    const char* type;
+    double apparentMagnitude;
+    int discoveredYear;
+    const char* note;
+};
+constexpr int AndromedaSatelliteCount=4;
+inline const AndromedaSatellite& andromedaSatellite(int i){
+    static const AndromedaSatellite satellites[AndromedaSatelliteCount]={
+        {"M32","compact dwarf elliptical",8.1,1749,
+         "small, dense companion close to M31's disc; may be the stripped core of a larger galaxy"},
+        {"M110 (NGC 205)","dwarf elliptical / spheroidal",8.5,1773,
+         "largest and brightest satellite; shows dust and young stars, unusual for its kind"},
+        {"NGC 185","dwarf elliptical / spheroidal",10.1,1787,
+         "has young central stars and dust clouds; once formed stars recently"},
+        {"NGC 147","dwarf elliptical / spheroidal",10.5,1829,
+         "old, quiet companion; paired on the sky with NGC 185"},
+    };
+    return satellites[i<0?0:(i>=AndromedaSatelliteCount
+                             ?AndromedaSatelliteCount-1:i)];
 }
 
 struct Vec {
@@ -1698,6 +1792,7 @@ void help(){
   --nearest-stars                  Show the nearest stars + known exoplanets
   --nebulae                        Show famous nebulae + clusters of the Milky Way
   --magellanic-clouds              Show the LMC + SMC neighbouring galaxies
+  --andromeda                      Show M31, the nearest large galaxy
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
@@ -1877,6 +1972,49 @@ void showMagellanicClouds(){
              <<" ly apart in space, joined by the Magellanic Bridge of gas\n"
              <<"  with the Magellanic Stream trailing behind them. Whether they\n"
              <<"  are old satellites or on first infall is still debated.\n";
+}
+
+void showAndromeda(){
+    const AndromedaGalaxy& g=andromeda();
+    double distance=andromedaDistanceLy();
+    std::cout<<"Andromeda Galaxy — nearest large galaxy, researched catalogue\n"
+             <<"  "<<g.name<<" ("<<g.catalogue<<", "<<g.type<<", "
+             <<g.constellation<<"): ~"<<std::fixed<<std::setprecision(0)
+             <<distance<<" ly away ("<<g.distanceKpc<<" kpc), magnitude "
+             <<std::setprecision(2)<<g.apparentMagnitude
+             <<", naked-eye from a dark sky\n"
+             <<"  D25 size ~"<<std::setprecision(0)<<g.d25DiameterLy
+             <<" ly across, faint extended disc ~"<<g.extendedDiameterLy
+             <<" ly; appears ~"<<std::setprecision(1)
+             <<angularDiameterArcmin(g.d25DiameterLy,distance)/60
+             <<" degrees wide ("<<std::setprecision(1)
+             <<fullMoonsAcross(g.d25DiameterLy,distance)
+             <<" full Moons), disc tilted ~"<<std::setprecision(0)
+             <<g.inclinationDegrees<<" degrees to our view\n"
+             <<"  ~"<<std::setprecision(1)<<g.stars/1e12
+             <<" trillion stars, central black hole ~"
+             <<std::setprecision(0)<<g.centralBlackHoleSolar/1e6
+             <<" million solar masses, "<<g.globularClusters
+             <<"+ known globular clusters, "<<g.satelliteGalaxies
+             <<"+ known satellite dwarfs\n"
+             <<"  approaching the Milky Way at ~"<<g.approachKmPerSecond
+             <<" km/s; at that speed alone the gap would take ~"
+             <<std::setprecision(1)
+             <<andromedaClosingYearsAtCurrentSpeed()/1e9
+             <<" billion years to close\n"
+             <<"  (gravity speeds the fall, sideways drift may avert it:\n"
+             <<"  a merger within 10 billion years is roughly 50/50,\n"
+             <<"  not the certainty older headlines claimed)\n"
+             <<"  brightest satellites, in apparent-brightness order:\n";
+    for(int i=0;i<AndromedaSatelliteCount;++i){
+        const AndromedaSatellite& sat=andromedaSatellite(i);
+        std::cout<<"    "<<sat.name<<" ("<<sat.type<<"): magnitude "
+                 <<std::setprecision(1)<<sat.apparentMagnitude
+                 <<", discovered "<<sat.discoveredYear<<" — "
+                 <<sat.note<<"\n";
+    }
+    std::cout<<"  The light arriving tonight left ~2.5 million years ago,\n"
+             <<"  before Homo sapiens existed; see docs/ANDROMEDA.md.\n";
 }
 
 int selfTest(){
@@ -2233,7 +2371,63 @@ int selfTest(){
                &&neighbourGalaxy(99).distanceKpc==smc.distanceKpc,
                "neighbour-galaxy lookups clamp to the catalogue ends");
     }
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars, nebulae and Magellanic Clouds catalogues\n";
+
+    // Researched Andromeda Galaxy (M31) catalogue.
+    {
+        const AndromedaGalaxy& m31=andromeda();
+        expect(absolute(andromedaDistanceLy()-2537000)<10000
+               &&m31.distanceKpc>750&&m31.distanceKpc<800
+               &&andromedaDistanceLy()>10*neighbourGalaxyDistanceLy(0),
+               "M31 is ~778 kpc / ~2.54 million ly away, far beyond the Clouds");
+        expect(same(m31.catalogue,"M31 / NGC 224")
+               &&same(m31.constellation,"Andromeda")&&m31.nakedEye
+               &&m31.apparentMagnitude>3&&m31.apparentMagnitude<4,
+               "M31 / NGC 224 in Andromeda, naked-eye at magnitude ~3.4");
+        expect(m31.d25DiameterLy>MilkyWayDiscDiameterLy
+               &&m31.extendedDiameterLy>2*MilkyWayDiscDiameterLy
+               &&m31.extendedDiameterLy>m31.d25DiameterLy,
+               "M31 out-sizes the Milky Way by D25 and extended-disc measures");
+        expect(m31.stars>=1e12&&m31.stars>MilkyWayStarsHigh
+               &&m31.globularClusters>2*MilkyWayGlobularClusters,
+               "about a trillion stars and 460+ globular clusters");
+        expect(m31.centralBlackHoleSolar>20*SagittariusAMassSolar
+               &&m31.centralBlackHoleSolar<40*SagittariusAMassSolar,
+               "central black hole ~120 million suns, ~25-30x Sagittarius A*");
+        expect(absolute(angularDiameterArcmin(m31.d25DiameterLy,
+                        andromedaDistanceLy())/60-3.4)<0.4
+               &&fullMoonsAcross(m31.d25DiameterLy,andromedaDistanceLy())>5,
+               "apparent size matches the sky: ~3 degrees, 6+ full Moons");
+        expect(m31.inclinationDegrees>70&&m31.inclinationDegrees<85
+               &&m31.satelliteGalaxies>=35,
+               "disc tilted ~77 degrees; at least 35 known satellite dwarfs");
+        expect(m31.approachKmPerSecond>90&&m31.approachKmPerSecond<130
+               &&andromedaClosingYearsAtCurrentSpeed()>6e9
+               &&andromedaClosingYearsAtCurrentSpeed()<7.5e9,
+               "approaching at ~110 km/s; constant-speed closing ~6.9 billion years");
+        expect(absolute(yearsToCloseAtSpeed(100,299792.458)-100)<1e-9
+               &&yearsToCloseAtSpeed(0,110)==0
+               &&yearsToCloseAtSpeed(100,0)==0
+               &&yearsToCloseAtSpeed(100,-5)==0,
+               "closing-time helper: light-speed case exact, bad input guarded");
+        expect(AndromedaSatelliteCount==4
+               &&same(andromedaSatellite(0).name,"M32")
+               &&same(andromedaSatellite(1).name,"M110 (NGC 205)"),
+               "brightest satellites are M32 then M110");
+        bool brightnessOrder=true;
+        for(int i=1;i<AndromedaSatelliteCount;++i)
+            brightnessOrder=brightnessOrder
+                &&andromedaSatellite(i).apparentMagnitude
+                  >andromedaSatellite(i-1).apparentMagnitude
+                &&andromedaSatellite(i).discoveredYear
+                  >andromedaSatellite(i-1).discoveredYear;
+        expect(brightnessOrder
+               &&andromedaSatellite(0).discoveredYear==1749,
+               "satellites in brightness order, M32 found first in 1749");
+        expect(same(andromedaSatellite(-1).name,"M32")
+               &&same(andromedaSatellite(99).name,"NGC 147"),
+               "satellite lookups clamp to the catalogue ends");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars, nebulae, Magellanic Clouds and Andromeda catalogues\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -2291,6 +2485,7 @@ int start(int argc,char** argv){
     if((cmd=="--nebulae"||cmd=="--nebula")&&argc==2){showNebulae();return 0;}
     if((cmd=="--magellanic-clouds"||cmd=="--neighbour-galaxies"
         ||cmd=="--neighbor-galaxies")&&argc==2){showMagellanicClouds();return 0;}
+    if((cmd=="--andromeda"||cmd=="--m31")&&argc==2){showAndromeda();return 0;}
     if(cmd=="--sector"){
         if(argc==2){showSector(42,0,0);return 0;}
         if(argc==5){
