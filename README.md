@@ -163,6 +163,23 @@ distances and their 20.8° angle on our sky. Try it:
 Sources and honest uncertainties:
 [docs/MAGELLANIC_CLOUDS.md](docs/MAGELLANIC_CLOUDS.md).
 
+**Researched piece 6 (2026-12-31) — the Andromeda Galaxy (M31).** The
+nearest large galaxy and the Local Group's largest member: ~778 kpc
+(~2.54 million ly) away in Andromeda, naked-eye at magnitude ~3.4,
+D25 size ~152,000 ly with a faint extended disc to ~220,000 ly,
+~1 trillion stars, a ~120-million-solar-mass central black hole,
+460+ globular clusters and 35+ satellite dwarfs (the four brightest —
+M32, M110, NGC 185, NGC 147 — catalogued in brightness order). It
+approaches us at ~110 km/s; the engine derives the ~6.9-billion-year
+constant-speed closing time and states plainly that a merger is now
+roughly 50/50 within 10 billion years, not the old certainty. Try it:
+
+```sh
+./godcode --andromeda
+```
+
+Sources and honest uncertainties: [docs/ANDROMEDA.md](docs/ANDROMEDA.md).
+
 EU-1 remains the deterministic foundation for generated sectors. Researched
 objects are added slowly on top of it rather than replaced by random content.
 
@@ -180,9 +197,9 @@ GODCODE engine:
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  148 checks across compiler, VM, time, renderer, endless sectors
-# and the researched Milky Way, Solar System, nearest-stars, nebulae
-# and Magellanic Clouds catalogues
+# PASS  160 checks across compiler, VM, time, renderer, endless sectors
+# and the researched Milky Way, Solar System, nearest-stars, nebulae,
+# Magellanic Clouds and Andromeda catalogues
 ```
 
 Asterion engine, C API, game example, viewer rebuild and native/JavaScript

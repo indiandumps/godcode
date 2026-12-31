@@ -2,6 +2,34 @@
 
 All notable changes to GODCODE. One real, tested improvement ships per day.
 
+## 2026-12-31 — Researched piece 6: the Andromeda Galaxy (M31)
+
+- Engine: sourced Andromeda catalogue in `src/Godcode.cpp` — M31 /
+  NGC 224, SA(s)b barred spiral in Andromeda, ~778 kpc (~2.54 million
+  ly), magnitude ~3.44 naked-eye, D25 diameter ~152,000 ly plus faint
+  extended disc ~220,000 ly (both stored, labelled), ~1 trillion
+  stars, central black hole ~120 million solar masses (~25-30x
+  Sagittarius A*), 460+ known globular clusters, 35+ known satellite
+  dwarfs, disc tilted ~77 degrees.
+- Brightest satellites catalogued in apparent-brightness order: M32
+  (8.1, 1749), M110 / NGC 205 (8.5, 1773), NGC 185 (10.1, 1787),
+  NGC 147 (10.5, 1829), with notes (M32 possibly a stripped core).
+- Helpers: `yearsToCloseAtSpeed(distance, km/s)` and
+  `andromedaClosingYearsAtCurrentSpeed()` — at the ~110 km/s approach
+  speed the gap would take ~6.9 billion years to close at constant
+  speed; docs state the 2025 Hubble+Gaia revision (roughly 50%
+  merger chance within 10 billion years, ~2% direct collision in
+  4-5 billion) instead of the old certain-collision headline.
+- CLI: `./godcode --andromeda` prints the catalogue (alias `--m31`).
+- Docs: `docs/ANDROMEDA.md` with satellite table, encounter history,
+  sources and honest uncertainties (distance/size definitions, star
+  count, total mass, black-hole range, lower-bound counts).
+- Tests: 12 new checks (distance vs the Clouds, designations,
+  size vs Milky Way, stars/clusters, black-hole ratio, apparent
+  size, tilt/satellites, approach/closing time, helper guards,
+  satellite order/discovery, lookup clamping). Suite now passes 160
+  checks. Android asset copy of the engine synced.
+
 ## 2026-12-30 — Researched piece 5: the Magellanic Clouds
 
 - Engine: sourced neighbouring-galaxies catalogue in `src/Godcode.cpp`
