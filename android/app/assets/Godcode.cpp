@@ -15,6 +15,7 @@
     ./godcode --nebulae          (famous nebulae + clusters catalogue)
     ./godcode --magellanic-clouds (LMC + SMC neighbouring galaxies)
     ./godcode --andromeda        (M31, nearest large galaxy + satellites)
+    ./godcode --triangulum       (M33, third-largest Local Group galaxy)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -736,6 +737,88 @@ inline const AndromedaSatellite& andromedaSatellite(int i){
     };
     return satellites[i<0?0:(i>=AndromedaSatelliteCount
                              ?AndromedaSatelliteCount-1:i)];
+}
+
+// ---------------------------------------------------------------------------
+// Researched universe, piece 7: the Triangulum Galaxy (2027-01-01).
+//
+// The Local Group's third-largest galaxy and its smallest spiral, added
+// after Andromeda. Sources and uncertainties: docs/TRIANGULUM.md.
+// In short:
+//   * Distance adopted ~840 kpc (~2.74 million ly); published estimates
+//     span roughly 730-940 kpc, so this is less tightly pinned than M31.
+//     At magnitude ~5.7 spread over more than a full Moon of sky, it is
+//     a hard naked-eye object even from a truly dark site -- low surface
+//     brightness, not faintness of total light, is the problem.
+//   * D25 diameter ~61,100 ly (18.74 kpc): about 60% of the Milky Way's
+//     disc and well under half of Andromeda's D25 size, with only
+//     ~40 billion stars. Third-largest in the Local Group, but a distant
+//     third behind M31 and the Milky Way.
+//   * A "pure disc" galaxy: type SA(s)cd, no bar, no classical central
+//     bulge, and NO detected supermassive black hole -- dynamics limit
+//     any central black hole to roughly <=1,500 solar masses, thousands
+//     of times lighter than Sagittarius A*. Stored as an upper limit,
+//     never as a detection.
+//   * Gas-rich and busy: NGC 604 is one of the largest H II star-forming
+//     regions in the Local Group (~1,500 ly across, 200+ hot young
+//     stars), dwarfing the Orion Nebula. M33 may be a satellite of
+//     Andromeda or rebounding from it; the engine derives their true
+//     separation (~0.75 million ly) from the two distances and their
+//     ~15-degree separation on our sky, reusing separationLy().
+struct TriangulumGalaxy {
+    const char* name;
+    const char* catalogue;       // Messier + NGC designations
+    const char* type;            // morphological classification
+    const char* constellation;
+    double distanceKpc;          // centre, adopted (see uncertainties)
+    double d25DiameterLy;        // D25 isophotal diameter, approximate
+    double stars;                // approximate star count
+    double massSolar;            // total mass, order of magnitude
+    double centralBlackHoleUpperLimitSolar; // NOT a detection
+    double inclinationDegrees;   // disc tilt to our line of sight
+    double apparentMagnitude;    // integrated, approximate
+    double heliocentricRadialVelocityKmPerSecond; // negative = approaching
+    bool nakedEye;               // exceptional dark sky only
+    bool hasBar;
+    bool hasClassicalBulge;
+};
+inline const TriangulumGalaxy& triangulum(){
+    static const TriangulumGalaxy galaxy={
+        "Triangulum Galaxy","M33 / NGC 598","SA(s)cd unbarred spiral",
+        "Triangulum",840,61120,4e10,5e10,1500,54,5.72,-179,true,false,false};
+    return galaxy;
+}
+inline double triangulumDistanceLy(){
+    return kiloparsecsToLightYears(triangulum().distanceKpc);
+}
+// M31 and M33 sit ~15 degrees apart on our sky; with both distances
+// known, the law of cosines gives their true separation in space.
+constexpr double AndromedaTriangulumAngularSeparationDegrees=15.0;
+inline double triangulumAndromedaSeparationLy(){
+    return separationLy(andromedaDistanceLy(),triangulumDistanceLy(),
+                        AndromedaTriangulumAngularSeparationDegrees);
+}
+// Named features worth knowing, largest star-forming region first.
+struct TriangulumFeature {
+    const char* name;
+    const char* kind;
+    double diameterLy;           // 0 when size is not the point
+    const char* note;
+};
+constexpr int TriangulumFeatureCount=4;
+inline const TriangulumFeature& triangulumFeature(int i){
+    static const TriangulumFeature features[TriangulumFeatureCount]={
+        {"NGC 604","giant H II region",1500,
+         "one of the largest star-forming regions in the Local Group; 200+ hot young stars, dozens of times wider than the Orion Nebula"},
+        {"NGC 595","giant H II region",0,
+         "another of M33's brightest star-forming complexes, in its spiral arms"},
+        {"M33 X-7","stellar black-hole binary",0,
+         "eclipsing binary with a ~15.7 solar-mass black hole, among the most massive known stellar black holes"},
+        {"Pisces VII (Triangulum III)","ultra-faint dwarf candidate",0,
+         "possible satellite of M33, found in 2021 by an amateur astronomer in public survey data; membership still being confirmed"},
+    };
+    return features[i<0?0:(i>=TriangulumFeatureCount
+                             ?TriangulumFeatureCount-1:i)];
 }
 
 struct Vec {
@@ -1793,6 +1876,7 @@ void help(){
   --nebulae                        Show famous nebulae + clusters of the Milky Way
   --magellanic-clouds              Show the LMC + SMC neighbouring galaxies
   --andromeda                      Show M31, the nearest large galaxy
+  --triangulum                     Show M33, third-largest Local Group galaxy
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
@@ -2015,6 +2099,47 @@ void showAndromeda(){
     }
     std::cout<<"  The light arriving tonight left ~2.5 million years ago,\n"
              <<"  before Homo sapiens existed; see docs/ANDROMEDA.md.\n";
+}
+
+void showTriangulum(){
+    const TriangulumGalaxy& g=triangulum();
+    double distance=triangulumDistanceLy();
+    std::cout<<"Triangulum Galaxy — third-largest Local Group galaxy, researched catalogue\n"
+             <<"  "<<g.name<<" ("<<g.catalogue<<", "<<g.type<<", "
+             <<g.constellation<<"): ~"<<std::fixed<<std::setprecision(0)
+             <<distance<<" ly away ("<<g.distanceKpc<<" kpc), magnitude "
+             <<std::setprecision(2)<<g.apparentMagnitude
+             <<", naked-eye only from an exceptional dark sky\n"
+             <<"  D25 size ~"<<std::setprecision(0)<<g.d25DiameterLy
+             <<" ly across; appears ~"<<std::setprecision(1)
+             <<angularDiameterArcmin(g.d25DiameterLy,distance)
+             <<" arcminutes wide ("<<std::setprecision(1)
+             <<fullMoonsAcross(g.d25DiameterLy,distance)
+             <<" full Moons), disc tilted ~"<<std::setprecision(0)
+             <<g.inclinationDegrees<<" degrees to our view\n"
+             <<"  ~"<<std::setprecision(0)<<g.stars/1e9
+             <<" billion stars, total mass ~"<<std::setprecision(0)
+             <<g.massSolar/1e9<<" billion solar masses\n"
+             <<"  no bar, no classical bulge, and no detected supermassive\n"
+             <<"  black hole: any central black hole is <= ~"
+             <<std::setprecision(0)<<g.centralBlackHoleUpperLimitSolar
+             <<" solar masses (an upper limit, not a detection)\n"
+             <<"  radial velocity "<<std::setprecision(0)
+             <<g.heliocentricRadialVelocityKmPerSecond
+             <<" km/s (approaching); ~"<<std::setprecision(2)
+             <<triangulumAndromedaSeparationLy()/1e6
+             <<" million ly from Andromeda in space,\n"
+             <<"  so it may be M31's satellite or rebounding from it\n"
+             <<"  named features:\n";
+    for(int i=0;i<TriangulumFeatureCount;++i){
+        const TriangulumFeature& f=triangulumFeature(i);
+        std::cout<<"    "<<f.name<<" ("<<f.kind<<")";
+        if(f.diameterLy>0)std::cout<<", ~"<<std::setprecision(0)
+                                  <<f.diameterLy<<" ly across";
+        std::cout<<" — "<<f.note<<"\n";
+    }
+    std::cout<<"  Third-largest in the Local Group, but a distant third\n"
+             <<"  behind Andromeda and the Milky Way; see docs/TRIANGULUM.md.\n";
 }
 
 int selfTest(){
@@ -2427,7 +2552,56 @@ int selfTest(){
                &&same(andromedaSatellite(99).name,"NGC 147"),
                "satellite lookups clamp to the catalogue ends");
     }
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars, nebulae, Magellanic Clouds and Andromeda catalogues\n";
+
+    // Researched Triangulum Galaxy (M33) catalogue.
+    {
+        const TriangulumGalaxy& m33=triangulum();
+        expect(absolute(triangulumDistanceLy()-2740000)<20000
+               &&m33.distanceKpc>800&&m33.distanceKpc<900
+               &&triangulumDistanceLy()>andromedaDistanceLy(),
+               "M33 adopted ~840 kpc / ~2.74 million ly, beyond Andromeda");
+        expect(same(m33.catalogue,"M33 / NGC 598")
+               &&same(m33.constellation,"Triangulum")&&m33.nakedEye
+               &&m33.apparentMagnitude>5.5&&m33.apparentMagnitude<6,
+               "M33 / NGC 598 in Triangulum, hard naked-eye at magnitude ~5.7");
+        expect(m33.d25DiameterLy>50000&&m33.d25DiameterLy<MilkyWayDiscDiameterLy
+               &&m33.d25DiameterLy<andromeda().d25DiameterLy/2,
+               "D25 ~61,100 ly: ~60% of the Milky Way, under half of M31");
+        expect(m33.stars>=3e10&&m33.stars<=5e10
+               &&m33.stars<MilkyWayStarsLow&&m33.stars<andromeda().stars/10,
+               "only ~40 billion stars, a distant third in the Local Group");
+        expect(!m33.hasBar&&!m33.hasClassicalBulge
+               &&m33.centralBlackHoleUpperLimitSolar>0
+               &&m33.centralBlackHoleUpperLimitSolar<SagittariusAMassSolar/1000,
+               "pure disc: no bar, no bulge, central black hole <= ~1,500 suns");
+        expect(absolute(angularDiameterArcmin(m33.d25DiameterLy,
+                        triangulumDistanceLy())-70.8)<8
+               &&fullMoonsAcross(m33.d25DiameterLy,triangulumDistanceLy())>2,
+               "apparent size matches the sky: ~71 arcminutes, 2+ full Moons");
+        expect(m33.inclinationDegrees>45&&m33.inclinationDegrees<65
+               &&m33.inclinationDegrees<andromeda().inclinationDegrees,
+               "disc tilted ~54 degrees, more face-on than Andromeda");
+        expect(m33.heliocentricRadialVelocityKmPerSecond<-150
+               &&m33.heliocentricRadialVelocityKmPerSecond>-210,
+               "approaching at ~179 km/s heliocentric radial velocity");
+        expect(triangulumAndromedaSeparationLy()>600000
+               &&triangulumAndromedaSeparationLy()<950000
+               &&triangulumAndromedaSeparationLy()<andromedaDistanceLy()/2,
+               "true M31-M33 separation ~0.75 million ly from sky angle");
+        expect(m33.massSolar>1e10&&m33.massSolar<1e11
+               &&m33.massSolar>m33.stars,
+               "total mass ~5e10 solar, above the star count alone");
+        expect(TriangulumFeatureCount==4
+               &&same(triangulumFeature(0).name,"NGC 604")
+               &&triangulumFeature(0).diameterLy>1000
+               &&*triangulumFeature(1).note&&*triangulumFeature(2).note
+               &&*triangulumFeature(3).note,
+               "NGC 604 first: giant H II region ~1,500 ly across");
+        expect(same(triangulumFeature(-1).name,"NGC 604")
+               &&same(triangulumFeature(99).name,"Pisces VII (Triangulum III)"),
+               "feature lookups clamp to the catalogue ends");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars, nebulae, Magellanic Clouds, Andromeda and Triangulum catalogues\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -2486,6 +2660,7 @@ int start(int argc,char** argv){
     if((cmd=="--magellanic-clouds"||cmd=="--neighbour-galaxies"
         ||cmd=="--neighbor-galaxies")&&argc==2){showMagellanicClouds();return 0;}
     if((cmd=="--andromeda"||cmd=="--m31")&&argc==2){showAndromeda();return 0;}
+    if((cmd=="--triangulum"||cmd=="--m33")&&argc==2){showTriangulum();return 0;}
     if(cmd=="--sector"){
         if(argc==2){showSector(42,0,0);return 0;}
         if(argc==5){
