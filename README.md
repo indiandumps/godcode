@@ -180,6 +180,24 @@ roughly 50/50 within 10 billion years, not the old certainty. Try it:
 
 Sources and honest uncertainties: [docs/ANDROMEDA.md](docs/ANDROMEDA.md).
 
+**Researched piece 7 (2027-01-01) — the Triangulum Galaxy (M33).** The
+Local Group's third-largest galaxy and its smallest spiral: ~840 kpc
+(~2.74 million ly) away in Triangulum, a hard naked-eye object at
+magnitude ~5.7 because its light is spread over 2+ full Moons of sky,
+D25 size ~61,100 ly and only ~40 billion stars — a distant third behind
+Andromeda and the Milky Way. It is a "pure disc" galaxy: no bar, no
+classical bulge and no detected supermassive black hole (any central
+black hole is ≤ ~1,500 solar masses, an upper limit, not a detection),
+yet gas-rich and busy, with NGC 604 among the Local Group's largest
+star-forming regions. The engine derives its ~0.72-million-ly true
+separation from Andromeda, whose satellite it may be. Try it:
+
+```sh
+./godcode --triangulum
+```
+
+Sources and honest uncertainties: [docs/TRIANGULUM.md](docs/TRIANGULUM.md).
+
 EU-1 remains the deterministic foundation for generated sectors. Researched
 objects are added slowly on top of it rather than replaced by random content.
 
@@ -197,9 +215,9 @@ GODCODE engine:
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  160 checks across compiler, VM, time, renderer, endless sectors
+# PASS  172 checks across compiler, VM, time, renderer, endless sectors
 # and the researched Milky Way, Solar System, nearest-stars, nebulae,
-# Magellanic Clouds and Andromeda catalogues
+# Magellanic Clouds, Andromeda and Triangulum catalogues
 ```
 
 Asterion engine, C API, game example, viewer rebuild and native/JavaScript

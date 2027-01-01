@@ -2,6 +2,36 @@
 
 All notable changes to GODCODE. One real, tested improvement ships per day.
 
+## 2027-01-01 — Researched piece 7: the Triangulum Galaxy (M33)
+
+- Engine: sourced Triangulum catalogue in `src/Godcode.cpp` — M33 /
+  NGC 598, SA(s)cd unbarred spiral in Triangulum, adopted ~840 kpc
+  (~2.74 million ly; published estimates span ~730-940 kpc), magnitude
+  ~5.72 but low surface brightness so naked-eye only from an
+  exceptional dark sky, D25 diameter ~61,120 ly, ~40 billion stars,
+  total mass ~5e10 solar, disc tilted ~54 degrees, heliocentric radial
+  velocity -179 km/s.
+- A "pure disc" galaxy, stored honestly: no bar, no classical bulge,
+  and no detected supermassive black hole — any central black hole is
+  <= ~1,500 solar masses, an upper limit, never a detection.
+- Named features catalogued: NGC 604 (giant H II region ~1,500 ly,
+  200+ hot young stars), NGC 595, M33 X-7 (~15.7 solar-mass stellar
+  black hole) and Pisces VII / Triangulum III (ultra-faint dwarf
+  satellite candidate, membership unconfirmed).
+- Helper: `triangulumAndromedaSeparationLy()` reuses `separationLy()`
+  with the ~15-degree M31-M33 sky angle to derive their true
+  ~0.72 million ly separation; M33 may be Andromeda's satellite or
+  rebounding from it, stated as an open question.
+- CLI: `./godcode --triangulum` prints the catalogue (alias `--m33`).
+- Docs: `docs/TRIANGULUM.md` with feature table, the missing-centre
+  story, sources and honest uncertainties (distance spread, diameter
+  definitions, star/mass estimates, black-hole limit, satellite
+  status).
+- Tests: 12 new checks (adopted distance, designations, size vs Milky
+  Way/M31, star count, pure-disc flags and black-hole limit, apparent
+  size, tilt, radial velocity, M31 separation, mass, features, lookup
+  clamping). Suite now passes 172 checks. Android asset synced.
+
 ## 2026-12-31 — Researched piece 6: the Andromeda Galaxy (M31)
 
 - Engine: sourced Andromeda catalogue in `src/Godcode.cpp` — M31 /
