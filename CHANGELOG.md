@@ -2,6 +2,42 @@
 
 All notable changes to GODCODE. One real, tested improvement ships per day.
 
+## 2027-01-02 — Researched piece 8: the Local Group as a whole
+
+- Engine: sourced Local Group catalogue in `src/Godcode.cpp` joining
+  pieces 5-7 into their bound family — 134+ known members within
+  1 Mpc of the centre (stored as a lower bound; exact census unknown
+  because our own disc hides part of the sky), only 3 spirals,
+  barycentre 447 +/- 26 kpc from the Milky Way toward Andromeda,
+  binding mass (2.47 +/- 0.15)e12 solar masses adopted with the
+  1.6-2.5e12 method range stated, Milky Way / Andromeda mass ratio
+  0.74, our Galaxy's ~62.6 km/s motion toward the barycentre.
+- Two sizes stored and labelled, never confused: bound diameter
+  ~6.3 million ly (twice the ~0.96 Mpc zero-velocity radius, where
+  group gravity cancels cosmic expansion) vs the 5.11 Mpc Local
+  Sheet potential-surface major axis. Parent structures recorded:
+  Local Sheet, Virgo Supercluster (~16.5 Mpc to the Virgo Cluster),
+  Laniakea basin — with the note that superclusters are not bound.
+- Representative members catalogued in distance order: Milky Way,
+  LMC, SMC, NGC 6822 / Barnard's Galaxy (field dwarf, ~500 kpc),
+  IC 10 (only Local Group starburst galaxy, ~750 kpc, distance
+  uncertain), Andromeda, Triangulum — with subgroup labels.
+- Helpers: `localGroupBoundDiameterLy()`,
+  `localGroupBarycentreToAndromedaKpcApprox()` (~331 kpc, closer to
+  M31), `milkyWayShareOfPairMass()` / `andromedaShareOfPairMass()`
+  (~43% / ~57%), `virgoClusterDistanceLy()`.
+- CLI: `./godcode --local-group` prints the catalogue (alias
+  `--localgroup`).
+- Docs: `docs/LOCAL_GROUP.md` with member table, the two-sizes
+  explanation, sources and honest uncertainties (census floor,
+  method-dependent mass, heaviest-galaxy argument, fuzzy subgroup
+  edges, unbound superclusters).
+- Tests: 12 new checks (census/spirals, barycentre, mass, bound
+  diameter vs Local Sheet axis, mass shares, barycentre velocity,
+  parent/Virgo distance, member order, cross-catalogue distance
+  consistency with the Clouds/M31/M33 entries, lookup clamping).
+  Suite now passes 184 checks. Android asset synced.
+
 ## 2027-01-01 — Researched piece 7: the Triangulum Galaxy (M33)
 
 - Engine: sourced Triangulum catalogue in `src/Godcode.cpp` — M33 /

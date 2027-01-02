@@ -198,6 +198,26 @@ separation from Andromeda, whose satellite it may be. Try it:
 
 Sources and honest uncertainties: [docs/TRIANGULUM.md](docs/TRIANGULUM.md).
 
+**Researched piece 8 (2027-01-02) — the Local Group as a whole.** The
+neighbours joined into their gravitationally bound family: 134+ known
+galaxies within 1 Mpc of the centre (a lower bound — our own disc
+hides part of the sky) but only three spirals, in two lobes around
+the Milky Way and Andromeda plus isolated field dwarfs like Barnard's
+Galaxy and IC 10, the group's only starburst galaxy. The barycentre
+lies ~447 kpc from us toward Andromeda; the binding mass is
+~2.47 trillion solar masses (other methods 1.6–2.5 trillion), nearly
+all dark matter in the two big halos, with a Milky Way / Andromeda
+mass ratio of ~0.74. Two sizes are stored and labelled so they are
+never confused: the ~6.3-million-ly bound diameter (twice the
+zero-velocity radius) and the 5.11 Mpc Local Sheet potential surface.
+Try it:
+
+```sh
+./godcode --local-group
+```
+
+Sources and honest uncertainties: [docs/LOCAL_GROUP.md](docs/LOCAL_GROUP.md).
+
 EU-1 remains the deterministic foundation for generated sectors. Researched
 objects are added slowly on top of it rather than replaced by random content.
 
@@ -215,9 +235,9 @@ GODCODE engine:
 ```sh
 g++ -std=c++17 -O2 -o godcode src/Godcode.cpp
 ./godcode --test
-# PASS  172 checks across compiler, VM, time, renderer, endless sectors
+# PASS  184 checks across compiler, VM, time, renderer, endless sectors
 # and the researched Milky Way, Solar System, nearest-stars, nebulae,
-# Magellanic Clouds, Andromeda and Triangulum catalogues
+# Magellanic Clouds, Andromeda, Triangulum and Local Group catalogues
 ```
 
 Asterion engine, C API, game example, viewer rebuild and native/JavaScript
