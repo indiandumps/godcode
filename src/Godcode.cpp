@@ -16,6 +16,7 @@
     ./godcode --magellanic-clouds (LMC + SMC neighbouring galaxies)
     ./godcode --andromeda        (M31, nearest large galaxy + satellites)
     ./godcode --triangulum       (M33, third-largest Local Group galaxy)
+    ./godcode --local-group      (our galaxy group as a whole)
 
     Optional offline browser build (tested with Zig 0.14.1 as C++ compiler)
     zig c++ --target=wasm32-freestanding -std=c++17 -O3 -nostdlib -fno-exceptions -fno-rtti -Wl,--no-entry -Wl,--strip-all -o godcode.wasm Godcode.cpp
@@ -819,6 +820,137 @@ inline const TriangulumFeature& triangulumFeature(int i){
     };
     return features[i<0?0:(i>=TriangulumFeatureCount
                              ?TriangulumFeatureCount-1:i)];
+}
+
+// ---------------------------------------------------------------------------
+// Researched universe, piece 8: the Local Group as a whole (2027-01-02).
+//
+// Pieces 5-7 added the neighbours one by one; this piece joins them into
+// the gravitationally bound family they belong to. Sources and
+// uncertainties: docs/LOCAL_GROUP.md. In short:
+//   * 134+ galaxies are known within 1 Mpc of the group's centre, most
+//     of them dwarfs, and the exact census is unknown -- the Milky Way's
+//     own disc hides part of the sky, and ultra-faint dwarfs keep being
+//     found. The count is stored as a lower bound, never as a total.
+//   * Only three members are spirals: Andromeda, the Milky Way and
+//     Triangulum. The group is two lobes -- the Milky Way plus its
+//     satellites, Andromeda plus its satellites (Triangulum and IC 10
+//     possibly among them) -- with a scattering of isolated field
+//     dwarfs such as Barnard's Galaxy between and around them.
+//   * The barycentre (centre of mass) lies ~447 +/- 26 kpc from the
+//     Milky Way in the direction of Andromeda, a little closer to M31
+//     than to us: one line of evidence that M31 is the heavier of the
+//     pair. A 2025 Hubble-flow study puts the mass ratio
+//     M_MW / M_M31 at 0.74 +/- 0.10 and our Galaxy's speed toward the
+//     barycentre at ~62.6 km/s.
+//   * Total binding mass ~(2.47 +/- 0.15)e12 solar masses from the same
+//     study's "frozen outskirts" Hubble flow; other methods give
+//     roughly 1.6-2.5e12, so the docs give the range, not just the
+//     adopted value. Practically all of it sits in the two big
+//     galaxies' dark halos -- the other 130+ members are rounding.
+//   * Size depends on the definition, so two are stored and labelled:
+//     the zero-velocity radius (~0.96 Mpc, where the group's gravity
+//     cancels cosmic expansion) gives a bound diameter of ~6.3 million
+//     ly; the 5.11 Mpc "major axis" sometimes quoted is the Local
+//     Sheet potential surface, a much larger structure, NOT the bound
+//     group. Confusing the two inflates the group ~2.7x.
+//   * Parent structures: the Local Sheet, the Virgo Supercluster (its
+//     heart, the Virgo Cluster, is ~16.5 Mpc away -- far outside the
+//     group and never to be reached) and the Laniakea basin of
+//     attraction. The Local Group is bound; the superclusters are not.
+struct LocalGroup {
+    const char* name;
+    const char* parentStructure;   // immediate parent
+    const char* largerStructure;   // supercluster context
+    int knownMembers;              // lower bound within 1 Mpc of centre
+    int spiralGalaxies;            // M31, Milky Way, M33 -- the rest dwarfs
+    double barycentreDistanceKpc;  // from the Milky Way, toward Andromeda
+    double barycentreUncertaintyKpc;
+    double zeroVelocityRadiusMpc;  // gravity cancels cosmic expansion here
+    double bindingMassSolar;       // adopted total, dark matter included
+    double bindingMassUncertaintySolar;
+    double milkyWayToAndromedaMassRatio; // M_MW / M_M31, approximate
+    double milkyWayVelocityToBarycentreKmPerSecond;
+    double localSheetMajorAxisMpc; // potential surface, NOT bound diameter
+    double virgoClusterDistanceMpc;// heart of the Virgo Supercluster
+    bool exactMemberCountKnown;    // false: census still growing
+};
+inline const LocalGroup& localGroup(){
+    static const LocalGroup group={
+        "Local Group","Local Sheet",
+        "Virgo Supercluster, within the Laniakea basin of attraction",
+        134,3,447,26,0.96,2.47e12,0.15e12,0.74,62.6,5.11,16.5,false};
+    return group;
+}
+inline double localGroupBarycentreDistanceLy(){
+    return kiloparsecsToLightYears(localGroup().barycentreDistanceKpc);
+}
+// Diameter of the gravitationally bound group: twice the zero-velocity
+// radius. Galaxies inside it fall toward the barycentre or orbit it;
+// outside it, cosmic expansion wins and they recede forever.
+inline double localGroupBoundDiameterLy(){
+    return kiloparsecsToLightYears(
+        2*localGroup().zeroVelocityRadiusMpc*1000);
+}
+// The barycentre sits roughly on the Milky Way-Andromeda line, so its
+// distance from M31 is approximately the pair separation minus its
+// distance from us (~331 kpc: closer to M31, the heavier galaxy).
+inline double localGroupBarycentreToAndromedaKpcApprox(){
+    return andromeda().distanceKpc-localGroup().barycentreDistanceKpc;
+}
+// Mass shares of the two dominant galaxies from their mass ratio:
+// if M_MW / M_M31 = r, the Milky Way holds r/(1+r) of the pair's mass.
+inline double milkyWayShareOfPairMass(){
+    double r=localGroup().milkyWayToAndromedaMassRatio;
+    return r/(1+r);
+}
+inline double andromedaShareOfPairMass(){
+    return 1-milkyWayShareOfPairMass();
+}
+inline double virgoClusterDistanceLy(){
+    return kiloparsecsToLightYears(
+        localGroup().virgoClusterDistanceMpc*1000);
+}
+// Representative members in distance order from the Milky Way: the
+// three spirals, the two Clouds, and two field/outlier dwarfs that
+// show the group is more than its two lobes. Distances for the Clouds,
+// M31 and M33 are cross-checked against their own catalogues in tests.
+struct LocalGroupMember {
+    const char* name;
+    const char* type;
+    const char* subgroup;
+    double distanceKpc;            // from the Milky Way, approximate
+    const char* note;
+};
+constexpr int LocalGroupMemberCount=7;
+inline const LocalGroupMember& localGroupMember(int i){
+    static const LocalGroupMember members[LocalGroupMemberCount]={
+        {"Milky Way","barred spiral","Milky Way subgroup (home)",0,
+         "our galaxy; second-largest member, possibly the most massive -- the ranking is still argued"},
+        {"Large Magellanic Cloud","Magellanic barred spiral",
+         "Milky Way subgroup",49.59,
+         "fourth-largest member; Tarantula Nebula and Supernova 1987A"},
+        {"Small Magellanic Cloud","dwarf irregular",
+         "Milky Way subgroup",62.44,
+         "where Leavitt found the Cepheid period-luminosity law"},
+        {"NGC 6822 (Barnard's Galaxy)","barred dwarf irregular",
+         "field dwarf, neither lobe",500,
+         "isolated dwarf whose Cepheids helped Hubble prove galaxies lie beyond the Milky Way"},
+        {"IC 10","dwarf irregular / blue compact dwarf",
+         "Andromeda subgroup (outlier)",750,
+         "the Local Group's only known starburst galaxy; distance uncertain (roughly 660-820 kpc)"},
+        {"Andromeda Galaxy (M31)","barred spiral",
+         "Andromeda subgroup (anchor)",778,
+         "largest member; 460+ globular clusters, 35+ satellite dwarfs"},
+        {"Triangulum Galaxy (M33)","unbarred spiral",
+         "possibly Andromeda subgroup",840,
+         "third-largest member and smallest spiral; pure disc, no detected central black hole"},
+    };
+    return members[i<0?0:(i>=LocalGroupMemberCount
+                          ?LocalGroupMemberCount-1:i)];
+}
+inline double localGroupMemberDistanceLy(int i){
+    return kiloparsecsToLightYears(localGroupMember(i).distanceKpc);
 }
 
 struct Vec {
@@ -1877,6 +2009,7 @@ void help(){
   --magellanic-clouds              Show the LMC + SMC neighbouring galaxies
   --andromeda                      Show M31, the nearest large galaxy
   --triangulum                     Show M33, third-largest Local Group galaxy
+  --local-group                    Show the Local Group as a whole
   --test                           Run the built-in tests
   --tour                           Stream 1024 x 640 RGBA video at 30 fps to stdout
   --bundle app.wasm output.html    Embed the compiled C++ engine offline
@@ -2140,6 +2273,64 @@ void showTriangulum(){
     }
     std::cout<<"  Third-largest in the Local Group, but a distant third\n"
              <<"  behind Andromeda and the Milky Way; see docs/TRIANGULUM.md.\n";
+}
+
+void showLocalGroup(){
+    const LocalGroup& g=localGroup();
+    std::cout<<"Local Group — our galaxy group as a whole, researched catalogue\n"
+             <<"  "<<g.knownMembers<<"+ known galaxies within 1 Mpc of the centre"
+             <<" (exact census unknown:\n"
+             <<"  our own disc hides part of the sky, ultra-faint dwarfs keep"
+             <<" being found),\n"
+             <<"  but only "<<g.spiralGalaxies<<" spirals -- Andromeda, the Milky Way"
+             <<" and Triangulum;\n"
+             <<"  nearly everything else is a dwarf orbiting one of the two"
+             <<" big galaxies\n"
+             <<"  barycentre ~"<<std::fixed<<std::setprecision(0)
+             <<localGroupBarycentreDistanceLy()<<" ly from the Milky Way ("
+             <<g.barycentreDistanceKpc<<" +/- "
+             <<g.barycentreUncertaintyKpc<<" kpc, toward Andromeda),\n"
+             <<"  ~"<<localGroupBarycentreToAndromedaKpcApprox()
+             <<" kpc from Andromeda -- closer to M31, the heavier of the pair\n"
+             <<"  mass ratio Milky Way / Andromeda ~"<<std::setprecision(2)
+             <<g.milkyWayToAndromedaMassRatio<<" (Milky Way ~"
+             <<std::setprecision(0)<<milkyWayShareOfPairMass()*100
+             <<"% of the pair's mass,\n"
+             <<"  Andromeda ~"<<andromedaShareOfPairMass()*100
+             <<"%); our Galaxy moves toward the barycentre at ~"
+             <<std::setprecision(1)
+             <<g.milkyWayVelocityToBarycentreKmPerSecond<<" km/s\n"
+             <<"  total binding mass ~"<<std::setprecision(2)
+             <<g.bindingMassSolar/1e12<<" +/- "
+             <<g.bindingMassUncertaintySolar/1e12
+             <<" trillion solar masses\n"
+             <<"  (other methods give roughly 1.6-2.5 trillion; nearly all of it"
+             <<" is dark matter\n"
+             <<"  in the two big galaxies' halos)\n"
+             <<"  bound diameter ~"<<std::setprecision(1)
+             <<localGroupBoundDiameterLy()/1e6
+             <<" million ly (twice the ~"<<std::setprecision(2)
+             <<g.zeroVelocityRadiusMpc<<" Mpc zero-velocity radius,\n"
+             <<"  where group gravity cancels cosmic expansion; the "
+             <<g.localSheetMajorAxisMpc<<" Mpc figure sometimes\n"
+             <<"  quoted is the "<<g.parentStructure
+             <<" potential surface, not the bound group)\n"
+             <<"  parent: "<<g.parentStructure<<"; larger context: "
+             <<g.largerStructure<<"\n"
+             <<"  (the Virgo Cluster is ~"<<std::setprecision(0)
+             <<virgoClusterDistanceLy()/1e6
+             <<" million ly away and will never be reached)\n"
+             <<"  representative members, in distance order from the Milky Way:\n";
+    for(int i=0;i<LocalGroupMemberCount;++i){
+        const LocalGroupMember& m=localGroupMember(i);
+        std::cout<<"    "<<m.name<<" ("<<m.type<<", "<<m.subgroup<<")";
+        if(m.distanceKpc>0)std::cout<<": ~"<<std::setprecision(0)
+                                     <<localGroupMemberDistanceLy(i)<<" ly away";
+        std::cout<<"\n      "<<m.note<<"\n";
+    }
+    std::cout<<"  Two lobes, three spirals, 130+ dwarfs -- and gravity holds\n"
+             <<"  the whole family together against cosmic expansion;\n"
+             <<"  see docs/LOCAL_GROUP.md.\n";
 }
 
 int selfTest(){
@@ -2601,7 +2792,67 @@ int selfTest(){
                &&same(triangulumFeature(99).name,"Pisces VII (Triangulum III)"),
                "feature lookups clamp to the catalogue ends");
     }
-    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars, nebulae, Magellanic Clouds, Andromeda and Triangulum catalogues\n";
+
+    // Researched Local Group catalogue (the group as a whole).
+    {
+        const LocalGroup& lg=localGroup();
+        expect(lg.knownMembers>=134&&!lg.exactMemberCountKnown
+               &&lg.spiralGalaxies==3,
+               "134+ known members (lower bound), only three spirals");
+        expect(absolute(localGroupBarycentreDistanceLy()-1458000)<10000
+               &&lg.barycentreDistanceKpc>400
+               &&lg.barycentreDistanceKpc<500
+               &&lg.barycentreUncertaintyKpc>0,
+               "barycentre ~447 +/- 26 kpc / ~1.46 million ly from us");
+        expect(localGroupBarycentreToAndromedaKpcApprox()>250
+               &&localGroupBarycentreToAndromedaKpcApprox()
+                 <lg.barycentreDistanceKpc,
+               "barycentre closer to Andromeda than to the Milky Way");
+        expect(lg.bindingMassSolar>2e12&&lg.bindingMassSolar<3e12
+               &&lg.bindingMassUncertaintySolar>0
+               &&lg.bindingMassSolar>40*triangulum().massSolar,
+               "binding mass ~2.47 trillion suns, dwarfing Triangulum");
+        expect(absolute(localGroupBoundDiameterLy()/1e6-6.3)<0.4
+               &&lg.zeroVelocityRadiusMpc>0.8
+               &&lg.zeroVelocityRadiusMpc<1.2,
+               "bound diameter ~6.3 million ly from zero-velocity radius");
+        expect(lg.localSheetMajorAxisMpc>2*lg.zeroVelocityRadiusMpc*2,
+               "Local Sheet surface (5.11 Mpc) is not the bound diameter");
+        expect(lg.milkyWayToAndromedaMassRatio>0.5
+               &&lg.milkyWayToAndromedaMassRatio<1
+               &&milkyWayShareOfPairMass()>0.35
+               &&milkyWayShareOfPairMass()<0.5
+               &&absolute(milkyWayShareOfPairMass()
+                          +andromedaShareOfPairMass()-1)<1e-12,
+               "mass ratio ~0.74: Milky Way ~43% of the pair, shares sum to 1");
+        expect(lg.milkyWayVelocityToBarycentreKmPerSecond>40
+               &&lg.milkyWayVelocityToBarycentreKmPerSecond<90,
+               "Milky Way moves toward the barycentre at ~62.6 km/s");
+        expect(same(lg.parentStructure,"Local Sheet")
+               &&virgoClusterDistanceLy()>8*localGroupBoundDiameterLy(),
+               "parent Local Sheet; Virgo Cluster far outside the group");
+        bool distanceOrder=true;
+        for(int i=1;i<LocalGroupMemberCount;++i)
+            distanceOrder=distanceOrder
+                &&localGroupMember(i).distanceKpc
+                  >localGroupMember(i-1).distanceKpc;
+        expect(distanceOrder&&LocalGroupMemberCount==7
+               &&same(localGroupMember(0).name,"Milky Way")
+               &&localGroupMember(0).distanceKpc==0,
+               "representative members in distance order, home first");
+        expect(localGroupMember(1).distanceKpc
+                 ==neighbourGalaxy(0).distanceKpc
+               &&localGroupMember(2).distanceKpc
+                 ==neighbourGalaxy(1).distanceKpc
+               &&localGroupMember(5).distanceKpc==andromeda().distanceKpc
+               &&localGroupMember(6).distanceKpc==triangulum().distanceKpc,
+               "member distances match the Clouds/M31/M33 catalogues");
+        expect(same(localGroupMember(-1).name,"Milky Way")
+               &&same(localGroupMember(99).name,"Triangulum Galaxy (M33)")
+               &&*localGroupMember(3).note&&*localGroupMember(4).note,
+               "member lookups clamp; field dwarfs carry their notes");
+    }
+    std::cout<<"PASS  "<<count<<" checks across compiler, VM, time, renderer, endless sectors and the researched Milky Way, Solar System, nearest-stars, nebulae, Magellanic Clouds, Andromeda, Triangulum and Local Group catalogues\n";
     return 0;
 }
 // Optional 18-second tour. Pipe stdout to a video encoder on Linux or macOS.
@@ -2661,6 +2912,7 @@ int start(int argc,char** argv){
         ||cmd=="--neighbor-galaxies")&&argc==2){showMagellanicClouds();return 0;}
     if((cmd=="--andromeda"||cmd=="--m31")&&argc==2){showAndromeda();return 0;}
     if((cmd=="--triangulum"||cmd=="--m33")&&argc==2){showTriangulum();return 0;}
+    if((cmd=="--local-group"||cmd=="--localgroup")&&argc==2){showLocalGroup();return 0;}
     if(cmd=="--sector"){
         if(argc==2){showSector(42,0,0);return 0;}
         if(argc==5){
